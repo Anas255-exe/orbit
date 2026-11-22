@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit · Space</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g transform='rotate(-21 12 12)'><ellipse cx='12' cy='12' rx='10.5' ry='3.8' fill='none' stroke='%237fee64' stroke-opacity='.35' stroke-width='1.6'/><circle cx='12' cy='12' r='4.8' fill='%237fee64'/><path d='M1.5 12a10.5 3.8 0 0 0 21 0' fill='none' stroke='%237fee64' stroke-width='1.6'/><circle cx='18.1' cy='15.1' r='1.7' fill='%23eaffe4'/></g></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Space: your work as a solar system drawn in characters. Projects = planets, Claude chats = moons, tasks done today = comets, you (today) = the pulsar. Same tokens as index.html. */
+:root{
+  --bg:#0b0c0b; --fg:#e3e5e1; --muted:#8d918b; --dim:#5d615b; --line:#272927;
+  --green:#7fee64; --amber:#f0b44c;
+  --mono:"DM Mono",ui-monospace,SFMono-Regular,monospace; --sans:"Geist",ui-sans-serif,system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}
+canvas{display:block;width:100vw;height:100vh}
+/* hover tip + planet name tags: one Modal tag style */
+#tip,.tag{white-space:nowrap;font:12px/16px var(--sans);color:var(--fg);background:rgba(16,18,15,.85);border:1px solid rgba(255,255,255,.06);border-radius:6px;padding:3px 7px}
+#tip{position:fixed;pointer-events:none;display:none;z-index:4}
+#tip i,.tag i{font:11px/16px var(--mono);font-style:normal;color:var(--muted);margin-left:6px}
+#tip b,.tag b{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.st-w{background:var(--amber)} .st-g{background:var(--green)}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.tag{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;will-change:transform}
+body.focused #tags{display:none}
+body.saver .tag,body.desk .tag{pointer-events:none}
+/* focus panel: plain list on the right */
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(380px,42vw);box-sizing:border-box;padding:28px 24px 40px;background:var(--bg);border-left:1px solid var(--line);overflow:auto;z-index:3;font:12px/20px var(--mono);letter-spacing:.36px;color:var(--muted)}
+#panel[hidden]{display:none}
+#panel h2{font:500 20px/28px var(--sans);letter-spacing:0;color:var(--fg);margin:0 40px 4px 0;overflow-wrap:anywhere}
+#panel .goal{color:var(--muted);margin:0 0 12px}
+#panel .sp{color:var(--dim);white-space:pre}
+#panel .sp b{font-weight:400;color:var(--green)}
+#panel h3{font:11px/16px var(--mono);letter-spacing:.36px;color:var(--dim);font-weight:400;margin:24px 0 6px}
+#panel ul{list-style:none;margin:0;padding:0}
+#panel li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
+#panel li span{color:var(--dim)}
+#panel li.none{color:var(--dim)}
+#panel button.row{all:unset;display:block;width:100%;box-sizing:border-box;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg);border-radius:4px;padding:0 4px;margin:0 -4px}
+#panel button.row:hover,#panel button.row:focus-visible{background:#151715}
+#panel .d{font-style:normal;color:var(--dim)} #panel .d.w{color:var(--amber)} #panel .d.g{color:var(--green)}
+#panel .x{all:unset;position:absolute;top:28px;right:24px;cursor:pointer;color:var(--dim)} #panel .x:hover,#panel .x:focus-visible{color:var(--fg)}
+#panel .go{display:inline-block;margin-top:28px;color:var(--green);text-decoration:none} #panel .go:hover,#panel .go:focus-visible{text-decoration:underline}
+/* screensaver: today's tokens in big odometer type */
+body.saver{cursor:none}
+#odo{position:fixed;left:0;right:0;bottom:12vh;text-align:center;pointer-events:none;display:none}
+body.saver #odo{display:block}
+#odo b{display:inline-flex;overflow:hidden;font:500 clamp(64px,11vw,160px) var(--mono);letter-spacing:-.04em;color:var(--green);font-variant-numeric:tabular-nums}
+#odo b span{display:inline-block}
+#odo b .roll{animation:roll .4s cubic-bezier(.2,.8,.2,1) both} @keyframes roll{from{transform:translateY(100%);opacity:0}}
+#odo small{display:block;font:13px var(--mono);color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:6px}
+@media (prefers-reduced-motion:reduce){#odo b .roll{animation:none}}
+/* plain view only (JS removes these in ?desk / ?saver): a way back to Orbit + the legend */
+#back{position:fixed;top:16px;left:16px;z-index:3;font:12px var(--mono);color:rgba(255,255,255,.45);text-decoration:none;transition:opacity .4s,color .2s}
+#back:hover,#back:focus-visible{color:var(--fg)}
+#demotag{position:fixed;top:16px;right:16px;z-index:3;font:10px var(--mono);letter-spacing:.04em;color:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.15);border-radius:4px;padding:3px 5px}
+#back.idle{opacity:.25}
+#hint{position:fixed;left:0;right:0;bottom:36px;text-align:center;pointer-events:none;font:12px var(--mono);color:rgba(255,255,255,.45);animation:hintout .6s 4s both}
+@keyframes hintout{to{opacity:0;visibility:hidden}}
+#legend{position:fixed;left:0;right:0;bottom:14px;text-align:center;pointer-events:none;font:11px var(--mono);letter-spacing:.36px;color:var(--dim);white-space:nowrap}
+#legend .w{color:var(--amber)} #legend .g{color:var(--green)}
+body.focused #legend{right:min(380px,42vw)}
+@media (prefers-reduced-motion:reduce){#back{transition:none}#back.idle{opacity:1}#hint{animation-timing-function:step-end}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Your projects and Claude chats as a solar system drawn in characters"></canvas>
+<div id="tags"></div>
+<div id="tip"></div>
+<aside id="panel" hidden aria-live="polite"></aside>
+<a id="back" href="/">← Orbit</a>
+<div id="demotag" title="Fake data from --demo" hidden>demo data</div>
+<div id="hint">esc to go back</div>
+<div id="legend">inner = recent · size = tokens 7d · <span class="w">●</span> waiting · <span class="g">●</span> working · *~- done today</div>
+<div id="odo" aria-live="off"><b></b><small>tokens today</small></div>
+<script>
+const Q = new URLSearchParams(location.search), DESK = Q.has("desk"), SAVER = Q.has("saver");
+const RM = matchMedia("(prefers-reduced-motion: reduce)");
+const cv = document.getElementById("c"), ctx = cv.getContext("2d"), tip = document.getElementById("tip"), panel = document.getElementById("panel");
+const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const hash = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const tk = n => n >= 1e5 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n | 0);  // tag tokens: 42k · 0.5M · 8.1M
+const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(1) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n | 0);
+const today = () => new Date().toDateString();
+const doneToday = t => t.lane === "done" && t.doneAt && new Date(t.doneAt).toDateString() === today();
+
+// ---------- the character grid: every frame puts glyphs into cells (last write wins), then draws them grouped by colour × alpha ----------
+// palette slots: 0 fg · 1 green · 2 amber · 3 dim · 4 planet body (time of day) · 5 pulsar core · 6 beam near the core (green-white) · 7 idle moon grey
+const COLS = ["#e3e5e1", "#7fee64", "#f0b44c", "#5d615b", "#7fee64", "#ffffff", "#e3ffe0", "#9a9e98"], FG = 0, GREEN = 1, AMBER = 2, DIM = 3, BODY = 4, CORE = 5, BEAM = 6, GREY = 7;
+let W = 0, H = 0, CW = 4, CH = 7, GC = 0, GR = 0, chs = [], sty = new Int16Array(0), touched = [];
+function resize() {
+  const dpr = Math.min(3, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  CW = Math.max(4, W / 400); CH = Math.max(7, H / 160);  // ~4 × 7 css px cells, grid capped at 400 × 160
+  GC = Math.ceil(W / CW); GR = Math.ceil(H / CH); chs = new Array(GC * GR); sty = new Int16Array(GC * GR).fill(-1); touched = [];
+  makeStars(); if (!loop) draw();
+}
+function put(x, y, ch, c, a) {
+  if (a < .035) return;
+  const col = Math.floor(x / CW), row = Math.floor(y / CH); if (col < 0 || row < 0 || col >= GC || row >= GR) return;
+  const i = row * GC + col; if (sty[i] < 0) touched.push(i);
+  chs[i] = ch; sty[i] = c * 16 + clamp(Math.round(a * 15), 1, 15);
+}
+function flush() {
+  ctx.clearRect(0, 0, W, H); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${CH}px "DM Mono", ui-monospace, monospace`;
+  const by = {}; for (const i of touched) { (by[sty[i]] ||= []).push(i); sty[i] = -1; } touched = [];
+  for (const s in by) { ctx.fillStyle = COLS[s >> 4]; ctx.globalAlpha = (s & 15) / 15; for (const i of by[s]) ctx.fillText(chs[i], (i % GC + .5) * CW, (Math.floor(i / GC) + .5) * CH); }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- time of day (the rail planet's idea, cut to colour + brightness): green by day, lime at dusk, dim teal at night; blends over the hour before each phase ----------
+const TOD = [[5, "#7fee64", .85], [8, "#7fee64", 1], [17, "#b8d65a", .9], [20, "#5fd4c4", .7]];
+const mixHex = (a, b, k) => "#" + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), k)).toString(16).padStart(2, "0")).join("");
+let NB = 1;  // night brightness: planets dim with it (the pulsar never does)
+function tod() {
+  const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+  let i = TOD.findLastIndex(p => p[0] <= h); if (i < 0) i = 3;
+  const a = TOD[i], b = TOD[(i + 1) % 4], dN = (b[0] - h + 24) % 24, k = dN < 1 ? (1 - dN) ** 2 * (3 - 2 * (1 - dN)) : 0;
+  COLS[BODY] = mixHex(a[1], b[1], k); NB = lerp(a[2], b[2], k);
+}
+
+// ---------- starfield: sparse, very dim, twinkles slowly ----------
+let stars = [];
+function makeStars() {
+  stars = Array.from({length: Math.round(GC * GR / 450)}, (_, i) => ({x: hash(i + "x") * W, y: hash(i + "y") * H, ch: hash(i + "c") < .12 ? "+" : ".", a: .07 + hash(i + "a") * .1, per: 6 + hash(i + "p") * 9, ph: hash(i) * 7}));
+}
+
+// ---------- state → scene ----------
+let S = null, P = {today: 0, avg7: 1, ratio: 0, working: 0, waiting: 0, done: [], act: 0, lastHour: 0};
+const planets = new Map(), moonOf = new Map(), comets = new Map();
+let order = [], belt = [], seenDone = null;
+const MOON = {waiting: [AMBER, 1.6, 40, 4, 2], working: [GREEN, 1.5, 12, 3.5, 1.6]}, IDLE = [GREY, 1.2, 70, 3, 1.2];  // colour, brightness, lap seconds, radius in cells zoomed / overview
+const tagBox = document.getElementById("tags");
+const WORD = s => s.group === "waiting" ? (s.ask === "approval" ? "needs approval" : "asked you") : s.group === "stale" ? "left behind" : s.group;
+function sync() {
+  const byProj = {};
+  for (const s of S.sessions) (byProj[s.project || ""] ||= []).push(s);
+  const ps = S.projects.filter(p => byProj[p.path] || p.tokens7 > 0).sort((a, b) => b.tokens7 - a.tokens7 || b.last - a.last).slice(0, 14)
+    .sort((a, b) => b.last - a.last);  // the 14 biggest, then ringed by recency: inner = touched most recently
+  const max = Math.max(1, ...ps.map(p => p.tokens7)), keep = new Set();
+  ps.forEach((p, i) => {
+    keep.add(p.path);
+    let pl = planets.get(p.path);
+    if (!pl) {  // golden-angle spread keeps neighbours apart; the tag is an HTML label that follows the planet
+      pl = {a0: i * 2.39996 + hash(p.path) * .5, flash: 0, tag: Object.assign(document.createElement("div"), {className: "tag"})};
+      pl.tag.addEventListener("click", () => setFocus({kind: "planet", key: pl.key})); tagBox.append(pl.tag);
+    }
+    const mine = byProj[p.path] || [];
+    Object.assign(pl, {key: p.path, p, ring: .26 + .74 * (ps.length > 1 ? i / (ps.length - 1) : 0), lap: 300 + i * 70, rk: 1 + 2 * Math.sqrt(p.tokens7 / max),  // radius × the smallest: biggest = 3×
+      moons: mine, working: mine.some(s => s.group === "working"), waiting: mine.filter(s => s.group === "waiting").length});
+    const st = pl.waiting ? "st-w" : pl.working ? "st-g" : "";
+    pl.tag.innerHTML = `${st ? `<b class="${st}"></b>` : ""}${esc(p.name)}<i>${tk(p.tokens7)}</i>`;
+    planets.set(p.path, pl);
+  });
+  for (const [k, pl] of [...planets]) if (!keep.has(k)) { pl.tag.remove(); planets.delete(k); }
+  order = ps.map(p => planets.get(p.path));
+  belt = byProj[""] || [];
+  // pulsar: today vs the 7 days before; activity now = working chats + tokens in the last ~hour
+  const days = S.review.tokensChart.days, hrs = S.review.tokensChart.hours, d = new Date(), h = d.getHours();
+  const prev = days.slice(-8, -1).map(x => x.total), avg7 = Math.max(1, prev.reduce((a, b) => a + b, 0) / Math.max(1, prev.length));
+  const lastHour = hrs[h] + (h ? hrs[h - 1] * (1 - d.getMinutes() / 60) : 0);
+  const working = S.sessions.filter(s => s.group === "working").length, waiting = S.sessions.filter(s => s.group === "waiting").length;
+  const done = S.tasks.filter(doneToday);
+  P = {today: days.at(-1).total, avg7, ratio: days.at(-1).total / avg7, working, waiting, done, lastHour,
+    act: clamp(.5 * Math.min(1, working / 3) + .5 * Math.min(1, lastHour / (avg7 / 10)), 0, 1)};  // ponytail: busy ≈ 3 working or ~10% of an average day in the last hour
+  // comets: one per task done today; one finished while this is open launches now
+  const ids = new Set(done.map(t => t.id));
+  for (const t of done) if (!comets.has(t.id)) comets.set(t.id, comet(t, seenDone && !seenDone.has(t.id)));
+  for (const k of [...comets.keys()]) if (!ids.has(k)) comets.delete(k);
+  seenDone = ids;
+  if (focus) renderPanel();
+  if (!loop) draw();
+}
+function comet(t, now) {  // a slow quadratic arc from the left/top edge to the right/bottom edge; flies, rests, flies again
+  const r = k => hash(t.id + k), fromLeft = r("s") < .5;
+  const x0 = fromLeft ? -.05 : r("a") * .6, y0 = fromLeft ? r("a") * .6 : -.05, x1 = fromLeft ? 1.05 : .4 + r("b") * .6, y1 = fromLeft ? .4 + r("b") * .6 : 1.05;
+  const flight = 16 + r("f") * 8, period = flight + 20 + r("g") * 40;
+  return {project: t.project || "", x0, y0, x1, y1, cx: (x0 + x1) / 2 + (r("c") - .5) * .5, cy: (y0 + y1) / 2 + (r("d") - .5) * .5, flight, period, t0: now ? T : -r("p") * period, tl: 20 + r("t") * 20};  // tl: tail length in cells
+}
+const bez = (c, u) => [((1 - u) ** 2 * c.x0 + 2 * (1 - u) * u * c.cx + u * u * c.x1) * W, ((1 - u) ** 2 * c.y0 + 2 * (1 - u) * u * c.cy + u * u * c.y1) * H];
+
+// ---------- focus: camera eases to a planet (or opens today's panel for the pulsar) ----------
+let focus = null, fk = 0, fdir = 0;  // focus: {kind: "planet", key} | {kind: "pulsar"}; fk 0 → 1 over 600ms
+const ease = k => 1 - (1 - k) ** 3, PW = () => Math.min(380, W * .42);
+function setFocus(f, via = "click") {
+  if (SAVER || DESK) return;
+  focus = f; fdir = 1; fk = RM.matches ? 1 : 0; hover = null; tip.style.display = "none";
+  document.body.classList.add("focused"); renderPanel(); panel.hidden = false;
+  log(f.kind === "pulsar" ? "space_pulsar_open" : "space_planet_focus", via);
+  if (!loop) draw();
+}
+function unfocus() {
+  fdir = 0; if (RM.matches) fk = 0; panel.hidden = true; document.body.classList.remove("focused");
+  if (fk === 0) focus = null;
+  if (!loop) draw();
+}
+const SPK = "▁▂▃▄▅▆▇";
+const spark = v => { const m = Math.max(1, ...v); return v.map((n, i) => { const c = SPK[n ? Math.max(1, Math.round(n / m * 6)) : 0]; return i === 6 ? `<b>${c}</b>` : c; }).join(""); };
+const dot = s => s.group === "waiting" ? `<i class="d w">●</i>` : s.group === "working" ? `<i class="d g">●</i>` : `<i class="d">o</i>`;
+const chatRows = ss => ss.length ? ss.map(s => `<li><button class="row" data-moon="${esc(s.id)}">${dot(s)} ${esc(s.title)} <span>· ${esc(s.doing || s.lastSaid || WORD(s))}</span></button></li>`).join("") : `<li class="none">no chats</li>`;
+const taskRows = ts => ts.length ? ts.map(t => `<li>${esc(t.title)}${t.lane === "done" ? "" : ` <span>· ${t.lane}</span>`}</li>`).join("") : `<li class="none">none</li>`;
+let topTask = null;
+function renderPanel() {
+  if (!focus || !S) return;
+  let html;
+  if (focus.kind === "pulsar") {
+    const live = S.sessions.filter(s => s.group === "waiting" || s.group === "working");
+    topTask = null;
+    html = `<h2>Today</h2><p class="goal">${fmt(P.today)} tokens · 7-day average ${fmt(P.avg7)}</p>
+      <div>${P.working} working · ${P.waiting} waiting · ${P.done.length} done</div>
+      <h3>chats working / waiting</h3><ul>${chatRows(live)}</ul>
+      <h3>done today</h3><ul>${taskRows(P.done)}</ul>`;
+  } else {
+    const pl = planets.get(focus.key); if (!pl) return unfocus();
+    const p = pl.p, mine = S.tasks.filter(t => t.project === p.path);
+    const open = [...mine.filter(t => t.lane === "now"), ...mine.filter(t => t.lane === "next")], done = mine.filter(doneToday);
+    topTask = open[0] || null;
+    html = `<h2>${esc(p.name)}</h2><p class="goal">${esc(p.goal || "no goal set")}</p>
+      <div class="sp" title="last 7 days of Claude tokens">${spark(p.spark || [0, 0, 0, 0, 0, 0, 0])}  ${fmt(p.tokens7)} · 7d</div>
+      <h3>moons · chats</h3><ul>${chatRows(pl.moons)}</ul>
+      <h3>now / next</h3><ul>${taskRows(open.slice(0, 8))}</ul>
+      <h3>done today</h3><ul>${taskRows(done)}</ul>
+      <a class="go" href="/?focus${topTask ? "=" + encodeURIComponent(topTask.id) : ""}" data-go>Focus on this →</a>`;
+  }
+  panel.innerHTML = `<button class="x" data-x aria-label="Close">esc</button>${html}`;
+}
+panel.addEventListener("click", e => {
+  const b = e.target.closest("[data-moon], [data-x], [data-go]"); if (!b) return;
+  if ("x" in b.dataset) return unfocus();
+  if ("go" in b.dataset) return log("space_focus_start", "click");  // the link navigates
+  const s = S.sessions.find(x => x.id === b.dataset.moon); if (s) openMoon(s);
+});
+
+// ---------- drawing ----------
+const RAMP = " .,:-=+*#%@", N = RAMP.length - 1;
+const tex = (lon, lat) => .94 + .07 * Math.sin(lat * 7 + .6) + .12 * Math.cos(lon * 2) * Math.cos(lat * 2.2) + .06 * Math.sin(lon * 5 + lat * 3);  // the rail planet's bands + spots
+let T = 0, theta = -.6, beat = 0, hover = null;
+const hits = [];  // what's under the mouse: [kind, obj, x, y, r]
+function sphere(x, y, R, L, spin, a, col = BODY, bands = true) {  // returns cells drawn; limb darkening + a soft terminator, same at every size
+  let n = 0;
+  for (let r = Math.floor((y - R) / CH); r <= Math.floor((y + R) / CH); r++) {
+    const py = (r + .5) * CH, ny = (py - y) / R;
+    for (let c = Math.floor((x - R) / CW); c <= Math.floor((x + R) / CW); c++) {
+      const px = (c + .5) * CW, nx = (px - x) / R, d = nx * nx + ny * ny; if (d > 1) continue;
+      const nz = Math.sqrt(1 - d), dl = nx * L[0] + ny * L[1] + nz * L[2], lam = dl > -.25 ? ((dl + .25) / 1.25) ** .9 : 0;
+      const v = (.13 + .87 * lam) * (.62 + .38 * Math.sqrt(nz)) * (bands ? tex(Math.atan2(nx, nz) + spin, Math.asin(ny)) : 1), k = clamp(Math.round(Math.max(0, v) ** 1.5 * N), 1, N);
+      put(px, py, RAMP[k], col, (.22 + .55 * k / N) * a); n++;
+    }
+  }
+  return n;
+}
+const lineCh = a => { const d = ((a * 180 / Math.PI) % 180 + 180) % 180; return d < 22.5 || d >= 157.5 ? "-" : d < 67.5 ? "\\" : d < 112.5 ? "|" : "/"; };
+function draw() {
+  const cx = W / 2, cy = H / 2, rx = W * .44, ry = H * .39, fe = ease(fk), still = RM.matches;
+  const dimAll = focus ? 1 - .8 * fe : 1;  // everything not in focus fades to 20%
+  hits.length = 0;
+  for (const s of stars) put(s.x, s.y, s.ch, FG, still ? s.a : s.a * (.6 + .4 * Math.sin(T * 2 * Math.PI / s.per + s.ph)));
+  // orbits: faint dotted ellipses
+  for (const pl of order) { const n = Math.round(2 * Math.PI * Math.hypot(rx, ry) * pl.ring / 12 / Math.SQRT2);
+    for (let j = 0; j < n; j++) { const t = j / n * 2 * Math.PI; put(cx + Math.cos(t) * rx * pl.ring, cy + Math.sin(t) * ry * pl.ring, "·", FG, .1 * dimAll); } }
+  // asteroid belt: chats with no project, at the outer edge
+  const nb = Math.min(420, belt.length * 40);
+  for (let j = 0; j < nb; j++) { const t = hash(j + "b") * 2 * Math.PI + T * 2 * Math.PI / 900, f = 1.07 + (hash(j + "r") - .5) * .07;
+    put(cx + Math.cos(t) * rx * f, cy + Math.sin(t) * ry * f, hash(j + "g") < .3 ? "," : ".", FG, (.12 + .14 * hash(j + "a")) * dimAll); }
+  // pulsar v3: a white-hot point (1-2 cells + additive bloom), thin needle beams, faint dipole field loops, a char wave each beat. Night never dims it
+  const pd = focus?.kind === "pulsar" ? 1 : dimAll, toEdge = (dx, dy, f) => f / Math.hypot(dx / rx, dy / ry);  // distance from the centre to orbit-ellipse f along (dx, dy)
+  const reachF = Math.max(.5, order[Math.min(2, order.length - 1)]?.ring ?? .5) + .06 + .08 * clamp(P.ratio, 0, 1.5);  // past the 3rd orbit; longer on a big day
+  const bb = (.75 + .25 * Math.min(1, P.ratio)) * pd, step = Math.min(CW, CH) * .5;  // half-cell steps: no gaps on diagonals
+  for (const L of [7, 12, 19]) { const n = Math.round(L * 5);  // field: r = L·sin²λ around the beam axis, both lobes, rotating with the beams
+    for (let j = 0; j < n; j++) { const l = j / n * 2 * Math.PI, r = L * CW * Math.sin(l) ** 2; if (r < CW * 1.5) continue;
+      put(cx + Math.cos(theta + l) * r, cy + Math.sin(theta + l) * r * .9, ".", FG, .12 * pd); } }
+  const beams = [];
+  for (const side of [0, Math.PI]) { const an = theta + side, dx = Math.cos(an), dy = Math.sin(an), qx = -dy, qy = dx, lc = lineCh(an), len = toEdge(dx, dy, reachF);
+    beams.push([dx, dy, len]);
+    for (let s = CW * 1.5; s < len; s += step) { const f = s / len, fall = bb * (1 - f) ** .8, col = f < .12 ? CORE : f < .35 ? BEAM : GREEN, w = f * 1.6 * CW;  // needle: 1 cell → ~4 cells at the tip
+      for (let o = CW * .9; o <= w; o += CW * .9) for (const sg of [-1, 1]) put(cx + dx * s + qx * o * sg, cy + dy * s + qy * o * sg, f < .4 ? ":" : ".", col, fall * .6 * (1 - o / (w + 1)));
+      put(cx + dx * s, cy + dy * s, f < .45 ? lc : f < .75 ? ":" : ".", col, fall); } }
+  if (!still) { const k = beat, rr = .02 + k * 1.05, ch = "=-:."[Math.min(3, Math.floor(k * 4))], wa = Math.min(1, 1.25 * (1 - k) ** .6) * pd, wc = k < .12 ? CORE : k < .3 ? BEAM : GREEN;  // the wave: core → past the outer orbit, white-hot as it leaves
+    for (const [f, cch, m] of [[rr, ch, 1], [rr - .015, ":", .6], [rr - .03, ".", .35]]) { if (f <= 0) continue;
+      const n = Math.round(2 * Math.PI * Math.hypot(rx, ry) * f / Math.SQRT2 / (CW * 1.1));
+      for (let j = 0; j < n; j++) { const t = j / n * 2 * Math.PI; put(cx + Math.cos(t) * rx * f, cy + Math.sin(t) * ry * f, cch, wc, wa * m); } } }
+  const cr = 3.5 * CW, flare = still ? 0 : clamp(1 - beat * (4 - 3 * P.act) / .12, 0, 1);  // flare: the first 120ms of each beat
+  const core = [[cx - CW / 2, cy], [cx + CW / 2, cy]];  // 2 cells of pure white @
+  for (const [x, y] of core) put(x, y, "@", CORE, pd);
+  hits.push(["pulsar", null, cx, cy, cr * 2]);
+  // comets: tasks done today. Bright head, long tapered ion tail pointing away from the pulsar (curving back along the path), faint dust tail a few degrees off
+  for (const c of comets.values()) {
+    const loc = ((T - c.t0) % c.period + c.period) % c.period, u = still ? .5 : loc / c.flight; if (u >= 1) continue;
+    const a = focus?.kind === "planet" && focus.key === c.project ? 1 : dimAll, [hx, hy] = bez(c, u), [bx, by] = bez(c, u - .01);
+    let ax = hx - cx, ay = hy - cy, al = Math.hypot(ax, ay) || 1, vx = bx - hx, vy = by - hy, vl = Math.hypot(vx, vy) || 1; ax /= al; ay /= al; vx /= vl; vy /= vl;
+    let tx = ax * .8 + vx * .2, ty = ay * .8 + vy * .2; const tn = Math.hypot(tx, ty) || 1; tx /= tn; ty /= tn;
+    const Lp = c.tl * CW, st = CW * .8, rot = .18 * (Math.sign(tx * vy - ty * vx) || 1), ux = tx * Math.cos(rot) - ty * Math.sin(rot), uy = tx * Math.sin(rot) + ty * Math.cos(rot);
+    for (let s = st; s < Lp * .85; s += st) { const f = s / (Lp * .85), bend = s * s / Lp * .6;
+      put(hx + ux * s + vx * bend, hy + uy * s + vy * bend, f < .5 ? ":" : ".", FG, .32 * (1 - f) ** 1.3 * a); }
+    for (let s = st; s < Lp; s += st) { const f = s / Lp, bend = s * s / Lp * .3, x = hx + tx * s + vx * bend, y = hy + ty * s + vy * bend;
+      if (f > .15) for (const o of f > .5 ? [-1.8, -.9, .9, 1.8] : [-.9, .9]) put(x - ty * o * CW, y + tx * o * CW, ".", FG, .28 * (1 - f) * a);  // widens as it fades
+      put(x, y, "#*+=-~:."[Math.min(7, Math.floor(f * 8))], FG, .95 * (1 - f) ** 1.4 * a); }
+    put(hx + tx * CW, hy + ty * CW, "*", CORE, .85 * a); put(hx, hy, "@", CORE, a);
+  }
+  // planets: shaded spheres lit from the pulsar side; the focused one eases to the left, big. Moons = chats: small shaded spheres on dotted paths, behind and in front
+  const F = focus?.kind === "planet" ? planets.get(focus.key) : null, fx = (W - PW()) * .45, fR = Math.min(H * .3, (W - PW()) * .28), Rmin = Math.max(5.5 * CW, 3 * CH);  // smallest ≥ 11 cells wide
+  for (const pl of [...order.filter(p => p !== F), ...(F ? [F] : [])]) {
+    const ang = pl.a0 + T * 2 * Math.PI / pl.lap, ox = cx + Math.cos(ang) * rx * pl.ring, oy = cy + Math.sin(ang) * ry * pl.ring;
+    const isF = pl === F, zm = isF ? fe : 0, x = lerp(ox, fx, zm), y = lerp(oy, cy, zm), R = lerp(pl.rk * Rmin, fR, zm);
+    const dx = cx - ox, dy = cy - oy, dl = Math.hypot(dx, dy) || 1, Lz = .45, Ln = Math.hypot(.9, Lz), L = [dx / dl * .9 / Ln, dy / dl * .9 / Ln, Lz / Ln];
+    if (!still && dl < toEdge(dx / dl, dy / dl, reachF) + R) { const bd = ((Math.atan2(dy, dx) + Math.PI - theta) % Math.PI + Math.PI) % Math.PI;
+      if (Math.min(bd, Math.PI - bd) < .03 + Math.atan(R / dl)) pl.flash = 1; }  // a beam is sweeping over it
+    const a = (isF ? 1 : focus ? dimAll : 1) * NB * (1 + .8 * pl.flash), ma = (isF || !focus ? 1 : dimAll) * NB;
+    const ms = pl.moons.map((s, j) => { const M = MOON[s.group] || IDLE, t = hash(s.id) * 2 * Math.PI + T * 2 * Math.PI / M[2], Rm = lerp(M[4], M[3], zm) * CW * (hover?.[1] === s ? 1.3 : 1);
+      const rr = lerp(R * 1.3 + j * (CW * 4 + 4), R * 1.2 + j * Math.min(CW * 9, R * .9 / pl.moons.length), zm), sq = lerp(.5, .35, zm);
+      return {s, M, Rm, rr, sq, mx: x + Math.cos(t) * rr, my: y + Math.sin(t) * rr * sq, front: Math.sin(t) > 0}; });
+    for (const m of ms) { const n = Math.round(2 * Math.PI * m.rr / (CW * 2.5));
+      for (let j = 0; j < n; j++) { const t = j / n * 2 * Math.PI; put(x + Math.cos(t) * m.rr, y + Math.sin(t) * m.rr * m.sq, "·", FG, (isF ? .16 : .07) * ma); } }
+    const ML = [L[0] * .7, L[1] * .7, Math.sqrt(1 - .49 * (L[0] ** 2 + L[1] ** 2))];  // moons: same pulsar-side light, a little more toward the viewer so a 2-cell sphere still reads
+    const moon = m => { const blink = m.s.group === "waiting" && !still ? .8 + .2 * Math.sin(T * 2 * Math.PI / 3.2) : 1;
+      if (!sphere(m.mx, m.my, m.Rm, ML, 0, m.M[1] * blink * ma, m.M[0], false)) put(m.mx, m.my, "o", m.M[0], .8 * blink * ma);
+      hits.push(["moon", m.s, m.mx, m.my, m.Rm + 5]); };
+    ms.filter(m => !m.front).forEach(moon);
+    sphere(x, y, R, L, still ? 0 : T * .12, a);
+    if (pl.working) { const n = Math.round(R * 2.6 / CW * 2), tl = -.3;  // ring: a chat in it is working
+      for (let j = 0; j < n; j++) { const t = j / n * 2 * Math.PI, ex = 1.9 * R * Math.cos(t), ey = .36 * R * Math.sin(t);
+        const qx = x + ex * Math.cos(tl) - ey * Math.sin(tl), qy = y + ex * Math.sin(tl) + ey * Math.cos(tl);
+        if (Math.sin(t) < 0 && (qx - x) ** 2 + (qy - y) ** 2 < R * R) continue;  // behind the planet
+        put(qx, qy, "-", BODY, .55 * a); } }
+    ms.filter(m => m.front).forEach(moon);
+    pl.x = x; pl.y = y; pl.R = R; hits.push(["planet", pl, x, y, R + 4]);
+    pl.tag.style.transform = `translate(${Math.round(x)}px, ${Math.round(y + R + 4)}px) translateX(-50%)`;  // name tag just below the disc
+  }
+  flush();
+  // the one glow in Orbit: additive bloom on the core and along each beam axis, drawn over the char grid
+  ctx.globalCompositeOperation = "lighter";
+  for (const [dx, dy, len] of beams) { const g = ctx.createLinearGradient(cx, cy, cx + dx * len, cy + dy * len);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.12, "rgba(227,255,224,.7)"); g.addColorStop(.35, "rgba(127,238,100,.35)"); g.addColorStop(1, "rgba(127,238,100,0)");
+    ctx.strokeStyle = g; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + dx * len, cy + dy * len);
+    for (const [lw, al] of [[3, .16], [1.2, .32]]) { ctx.lineWidth = lw; ctx.globalAlpha = al * bb; ctx.stroke(); } }
+  const br = 8 * (1 + .8 * flare), rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, br);  // ~8px bloom, ×1.8 on the flare
+  rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(.3, "rgba(255,255,255,.55)"); rg.addColorStop(.65, "rgba(227,255,224,.15)"); rg.addColorStop(1, "rgba(227,255,224,0)");
+  ctx.globalAlpha = pd; ctx.fillStyle = rg; ctx.fillRect(cx - br, cy - br, br * 2, br * 2);
+  ctx.fillStyle = "#fff"; for (const [x, y] of core) ctx.fillText("@", (Math.floor(x / CW) + .5) * CW, (Math.floor(y / CH) + .5) * CH);
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+}
+
+// ---------- frame loop: 30fps, 20 when a frame costs > 30ms; stops while hidden / paused / reduced motion ----------
+let loop = 0, last = 0, gap = 33, cost = 0, paused = false;
+function frame(ts) {
+  if (paused || document.hidden || RM.matches) return (loop = 0);
+  loop = requestAnimationFrame(frame);
+  if (ts - last < gap - 1) return;
+  const dt = Math.min(.1, (ts - last) / 1000); last = ts; T += dt;
+  theta += dt * 2 * Math.PI / 20;  // one turn per 20s
+  beat += dt / (4 - 3 * P.act); if (beat >= 1) beat %= 1;  // idle ≈ every 4s, busy ≈ every 1s
+  for (const pl of order) pl.flash *= Math.exp(-dt * 6);  // beam flash fades over ~400ms
+  if (fdir && fk < 1) fk = Math.min(1, fk + dt / .6); else if (!fdir && fk > 0) { fk = Math.max(0, fk - dt / .6); if (!fk) focus = null; }
+  const t0 = performance.now(); draw(); cost = cost * .9 + (performance.now() - t0) * .1;
+  gap = cost > 30 ? 50 : 33;
+}
+const run = () => { if (!loop && !paused && !document.hidden && !RM.matches) { last = performance.now(); loop = requestAnimationFrame(frame); } };
+window.spacePause = p => { paused = p; run(); };  // Swift: occluded / locked / display asleep
+window.spaceStats = () => ({cost: +cost.toFixed(2), fps: Math.round(1000 / gap), cells: GC * GR, grid: [GC, GR]});  // debug hook for tests
+document.addEventListener("visibilitychange", run);
+RM.addEventListener?.("change", () => { if (RM.matches) { fk = fdir; if (!fk) focus = null; draw(); } run(); });
+
+// ---------- hover, click, keys ----------
+const post = (path, body) => fetch(path, {method: "POST", headers: {"Content-Type": "application/json", "X-Console": "1"}, body: JSON.stringify(body)});
+const log = (action, via, id) => post("/api/log", {action, surface: "space", via, ...(id ? {id} : {})}).catch(() => {});  // no names or text, ids are hashed server-side
+function hitAt(x, y) {  // moons first, then planets, then the pulsar
+  let best = null, bd = Infinity;
+  for (const h of hits) { const d = Math.hypot(h[2] - x, h[3] - y); if (d > h[4]) continue;
+    const rank = h[0] === "moon" ? 0 : h[0] === "planet" ? 1 : 2; if (!best || rank < best.rank || rank === best.rank && d < bd) { best = {rank, h}; bd = d; } }
+  return best?.h || null;
+}
+function openMoon(s, via = "click") {
+  post("/api/log", {action: "open_chat", surface: "space", via, id: s.id}).catch(() => {});
+  log("space_moon_open", via, s.id);
+  post("/api/open-session", {id: s.id}).catch(() => {});
+}
+cv.addEventListener("mousemove", e => {
+  if (SAVER) return;
+  const h = hitAt(e.clientX, e.clientY), was = hover?.[1]; hover = h; cv.style.cursor = h ? "pointer" : "";
+  if (!h || h[0] === "planet" && h[1] === (focus && planets.get(focus.key))) { tip.style.display = "none"; if (RM.matches && was) draw(); return; }
+  let name, line;
+  let st = "";
+  if (h[0] === "moon") { name = h[1].title; line = h[1].doing || h[1].lastSaid || WORD(h[1]); st = h[1].group === "waiting" ? "st-w" : h[1].group === "working" ? "st-g" : ""; }
+  else if (h[0] === "planet") { const pl = h[1]; name = pl.p.name; line = [pl.waiting && `${pl.waiting} waiting`, `${pl.p.openTasks || 0} task${pl.p.openTasks === 1 ? "" : "s"}`].filter(Boolean).join(" · "); }
+  else { name = "today"; line = `${fmt(P.today)} tokens · ${P.working} working · ${P.done.length} done`; }
+  tip.innerHTML = `${st ? `<b class="${st}"></b>` : ""}${esc(name)}<i>${esc(line)}</i>`; tip.style.display = "block";
+  tip.style.left = Math.max(8, Math.min(e.clientX + 12, W - tip.offsetWidth - 8)) + "px"; tip.style.top = Math.min(e.clientY + 14, H - 30) + "px";
+  if (RM.matches && was !== h[1]) draw();
+});
+cv.addEventListener("mouseleave", () => { tip.style.display = "none"; hover = null; });
+cv.addEventListener("click", e => {
+  if (SAVER) return;
+  const h = hitAt(e.clientX, e.clientY);
+  if (h?.[0] === "moon") return openMoon(h[1]);
+  if (h?.[0] === "planet") { if (!(focus?.kind === "planet" && focus.key === h[1].key && fdir)) setFocus({kind: "planet", key: h[1].key}); return; }
+  if (h?.[0] === "pulsar") return setFocus({kind: "pulsar"});
+  if (focus && fdir) unfocus();  // empty space: zoom out
+});
+window.spaceClick = (x, y) => { const h = hitAt(x, y); if (h?.[0] === "moon") openMoon(h[1]); };  // desktop mode: Swift forwards bare-desktop clicks
+
+// screensaver odometer: only changed digits roll, right to left
+let odoWas = "";
+function odometer() {
+  const days = S.review.tokensChart.days, n = days[days.length - 1].total;
+  const str = n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n);
+  if (str === odoWas) return;
+  const b = document.querySelector("#odo b"), was = [...odoWas].reverse(), first = !odoWas;
+  b.replaceChildren(...[...str].map(c => Object.assign(document.createElement("span"), {textContent: c})));
+  if (!first) [...b.children].reverse().forEach((c, i) => { if (was[i] !== c.textContent) { c.className = "roll"; c.style.animationDelay = i * 50 + "ms"; } });
+  odoWas = str;
+}
+
+// polls send the state's ETag: a 304 = nothing changed, no parse, no sync (except once a minute, like before for anything time-based)
+let stTag = "", syncAt = 0;
+async function poll() {
+  try {
+    const r = await fetch("/api/state", S && stTag ? {headers: {"If-None-Match": stTag}} : {});
+    if (r.status === 304 && Date.now() - syncAt < 60000) return;
+    if (r.status === 304) { syncAt = Date.now(); sync(); if (SAVER) odometer(); return; }
+    if (!r.ok) return;
+    const next = await r.json(); stTag = r.headers.get("ETag") || ""; syncAt = Date.now();
+    if (S && next.ui !== S.ui) return location.reload();  // Orbit was updated
+    S = next; document.getElementById("demotag").hidden = !S.demo; sync(); if (SAVER) odometer();
+  } catch {}
+}
+addEventListener("resize", resize);
+if (SAVER) document.body.classList.add("saver"); if (DESK) document.body.classList.add("desk");
+if (DESK || SAVER) { for (const id of ["back", "hint", "legend"]) document.getElementById(id).remove(); }
+else {
+  const back = document.getElementById("back");
+  let idle; const wake = () => { back.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => back.classList.add("idle"), 3000); };
+  addEventListener("pointermove", wake); wake();
+  addEventListener("keydown", e => {
+    if (e.key === "Escape" || e.key === "Backspace" || (e.metaKey && e.key === "[")) {
+      if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+      e.preventDefault();
+      if (focus && fdir) return unfocus();  // first: zoom out
+      return history.length > 1 ? history.back() : (location.href = "/");
+    }
+    if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && order.length) {
+      e.preventDefault();
+      const i = focus?.kind === "planet" ? order.findIndex(p => p.key === focus.key) : -1, n = order.length;
+      const j = i < 0 ? (e.key === "ArrowRight" ? 0 : n - 1) : (i + (e.key === "ArrowRight" ? 1 : -1) + n) % n;
+      return setFocus({kind: "planet", key: order[j].key}, "key");
+    }
+    if (e.key === "Enter" && !e.target.closest?.("#panel") && !(focus && fdir) && order.length) {
+      e.preventDefault(); setFocus({kind: "planet", key: (hover?.[0] === "planet" ? hover[1] : order[0]).key}, "key");
+    }
+  });
+}
+tod(); setInterval(() => { tod(); if (!loop && !document.hidden) draw(); }, 60000);  // hidden: the next visible frame repaints
+resize(); poll().then(run);
+document.fonts?.load(`7px "DM Mono"`).then(() => { if (!loop) draw(); }).catch(() => {});
+setInterval(() => { if (!document.hidden && !paused) poll(); }, DESK ? 10000 : 5000);
+</script>
+</body>
+</html>

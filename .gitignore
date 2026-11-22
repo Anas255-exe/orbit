@@ -1,0 +1,13 @@
+data.json
+data.json.tmp
+usage.jsonl
+__pycache__/
+build/
+mac/*.app/
+.DS_Store
+BUILD-SPEC.md
+REPORT.md
+tools/.frames/
+tools/.chrome-profile/
+node_modules/
+DEMO-VIDEO-REPORT.md

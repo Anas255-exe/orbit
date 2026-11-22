@@ -1,0 +1,1852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g transform='rotate(-21 12 12)'><ellipse cx='12' cy='12' rx='10.5' ry='3.8' fill='none' stroke='%237fee64' stroke-opacity='.35' stroke-width='1.6'/><circle cx='12' cy='12' r='4.8' fill='%237fee64'/><path d='M1.5 12a10.5 3.8 0 0 0 21 0' fill='none' stroke='%237fee64' stroke-width='1.6'/><circle cx='18.1' cy='15.1' r='1.7' fill='%23eaffe4'/></g></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Modal's design sense (measured from modal.com): green on near-black, soft 8px corners (5px on chips/badges), hairline borders at 4–6% white, rows separated by space, nested panels for depth. */
+:root{
+  --bg:#0b0c0b; --panel:rgb(16,18,15); --raised:rgb(26,28,25); --line:rgba(255,255,255,.04); --line-in:rgba(255,255,255,.06); --edge:rgba(255,255,255,.12); --focus:rgba(127,238,100,.45);
+  --r:8px; --r-s:5px;
+  --fg:#e3e5e1; --muted:#a8aba6; --dim:#6c6e6a;
+  --accent:#7fee64; --accent-fill:#7fee64; --on-accent:#10120f;
+  --green:#7fee64; --amber:#f0b44c; --red:#ef6b5e; --blue:#7cb7ff; --teal:#6fd0d6;
+  --ease-out:cubic-bezier(.2,.8,.2,1); --t-fast:120ms; --t-mid:200ms; --t-slow:400ms;
+  --sans:"Geist",ui-sans-serif,system-ui,sans-serif;
+  --mono:"DM Mono",ui-monospace,SFMono-Regular,monospace;
+  --hairline-plate:var(--bg); --hairline-hi:#7fee64; --hairline-edge:#a8aba6; --hairline-mid:#4a4d48; --hairline-lo:#232522; --hairline-stroke:0.9;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:400 15px/22px var(--sans);letter-spacing:.15px;display:flex}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:1px solid var(--focus);outline-offset:1px}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+/* no visible scrollbars anywhere: wheel / trackpad / keys still scroll; cut-off lists get a soft fade instead */
+*{scrollbar-width:none} *::-webkit-scrollbar{display:none}
+/* mono: tokens/numbers, digit badges, ages, code-like lines, keyboard hints */
+.meta,.badge,.kbd b,.taxis,.week .day,.foot,.path,.cdo,.sub.mono,.k,.hdr .tok,.rep,.c,.n{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.36px}
+
+/* ---------- rail ---------- */
+.rail{width:220px;flex:none;min-height:0;border-right:1px solid var(--line);padding:24px 12px;display:flex;flex-direction:column;gap:2px}
+.brand{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:500;padding:4px 12px 20px}
+.mark{width:22px;height:22px;flex:none}
+.mini-top .mark{width:16px;height:16px}
+.nav{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:var(--r);color:var(--muted);text-align:left;width:100%;transition:background-color var(--t-fast),color var(--t-fast)}
+.nav:hover{color:var(--fg);background:var(--raised)}
+.nav[aria-current]{background:var(--raised);color:var(--fg)}
+.nav .n{margin-left:auto;color:var(--dim)}
+.nav .n.alert{color:var(--amber);font:13px var(--sans)}
+/* view icons: 14px line, Modal's tab list treatment: dim, --fg on hover, green when selected */
+.nav .ic{width:14px;height:14px;flex:none;color:var(--dim);transition:color var(--t-fast)}
+.nav:hover .ic{color:var(--fg)} .nav[aria-current] .ic{color:var(--green)}
+.rail .spacer{flex:1}
+/* project lens list: Modal's quiet left list; the selected one lifted on --raised */
+.rsec{font:11px/16px var(--mono);letter-spacing:.36px;color:var(--dim);padding:28px 12px 8px}
+.plist{display:flex;flex-direction:column;gap:2px;flex:0 1 auto;min-height:0;overflow:auto;margin:0 -4px;padding:0 4px}
+.plist.fade{padding-block:12px 24px;mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 32px),transparent)}
+.nav.lens{font-size:14px;line-height:20px;padding:6px 12px}
+.nav.lens .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* project row: phase glyph 22 (names line up with the view labels: icon 14 + gap 8) · name · 7-day sparkline 56 · open count 18, one baseline, 30px */
+.nav.lens:not(.quiet){display:grid;grid-template-columns:22px minmax(0,1fr) 64px 18px;column-gap:0;align-items:baseline;height:30px;padding-block:5px}
+.nav.lens:not(.quiet,[aria-current]):hover{background:rgba(255,255,255,.03)} .nav.lens[aria-current]{background:var(--raised)}
+.nav.lens .ph{font:12px/20px var(--mono);font-style:normal;color:var(--dim)} .nav.lens .ph.wait{color:var(--amber)} .nav.lens .ph.run{color:var(--green)}
+.nav.lens .sp{width:56px;font:10px/20px var(--mono);letter-spacing:1.15px;overflow:hidden;white-space:pre;color:var(--dim);margin-left:8px;opacity:.7;transition:color var(--t-fast),opacity var(--t-fast)}
+.nav.lens .sp i{font-style:normal} .nav.lens .sp .t{color:var(--green)}  /* today, only when there was activity */
+.nav.lens:hover .sp,.nav.lens[aria-current] .sp{color:var(--muted);opacity:1}
+.nav.lens .n{text-align:right;margin:0}
+.sp.draw i{animation:spIn 0s calc(var(--i) * 25ms) both} @keyframes spIn{from{visibility:hidden}}
+.nav.lens[data-railmore]{font:12px/20px var(--mono);letter-spacing:.36px}
+.nav.quiet{color:var(--dim);background:none} .nav.quiet:hover{color:var(--fg);background:var(--raised)}
+.dot{--c:var(--dim);width:6px;height:6px;border-radius:50%;background:var(--c);flex:none}
+.dot.wait{--c:var(--amber)} .dot.run{--c:var(--green)}
+.kbd{color:var(--dim);padding:6px 12px;border-radius:var(--r);display:flex;justify-content:space-between;width:100%}
+.kbd:hover{color:var(--muted)}
+.kbd b{font-weight:400;background:var(--raised);border-radius:var(--r-s);padding:0 6px}
+/* rail planet: Orbit in text on a canvas (60 × 28 cells, drawn by PL.draw); dim, one step brighter on hover. Colours follow the local clock in JS */
+.planet{flex:none;margin-top:auto;padding:2px 4px;border-radius:var(--r);cursor:pointer}
+.planet canvas{display:block;width:188px;height:123.2px;opacity:.7;transition:opacity var(--t-fast)}
+.planet:hover canvas{opacity:.9}
+.pcap{font:11px/14px var(--mono);color:var(--dim);margin-top:4px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .pcap .w{color:var(--amber)}
+
+/* ---------- page ---------- */
+main{flex:1;overflow:auto;padding:48px max(24px,4vw) 80px}
+.wrap{max-width:1120px;margin:0 auto}
+.eyebrow{color:var(--dim);font-size:14px;line-height:20px}
+h1{font-size:38px;line-height:44px;font-weight:500;letter-spacing:-.38px;margin:8px 0 40px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--accent)}
+h2,.sec{font-size:15px;line-height:22px;font-weight:400;color:var(--dim);margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.sec .c,h2 .c{color:var(--dim);font-weight:400}
+.sec{padding:0 12px}
+.hcol>.sec:not(:first-child),.claude>.sec:not(:first-child){margin-top:40px}
+.claude>.sec.sep{border-top:1px solid var(--line);padding-top:24px}
+.sec .x{margin-left:auto}
+section+section{margin-top:40px}
+.empty,.quiet{color:var(--dim);font-size:14px;line-height:20px;padding:10px 12px}
+.more{font-size:14px;line-height:20px;color:var(--accent);padding:4px 12px;border-radius:var(--r)} .more:hover{color:var(--fg)}
+.sec .more{color:var(--dim)} .sec .more:hover{color:var(--fg);background:var(--raised)}
+
+/* ---------- inputs: 8px, 6% hairline, thin green border on focus (no glow) ---------- */
+.dump,.addbox{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line-in);border-radius:var(--r);padding:4px 4px 4px 12px;transition:border-color var(--t-fast)}
+.dump{margin-bottom:40px}
+.dump:focus-within,.addbox:focus-within,.goal-in:focus,.creply textarea:focus,.tx input:focus,.tx textarea:focus,.pal input:focus{border-color:var(--focus)}
+.dump input{flex:1;min-width:0;background:none;border:0;outline:none;padding:6px 0}
+.addbox{padding:10px 12px;margin:0 0 32px}
+.addbox textarea{flex:1;min-width:0;background:none;border:0;outline:none;resize:none;height:20px;line-height:20px;padding:0;overflow:hidden;white-space:nowrap}
+.addbox kbd{font:12px var(--mono);color:var(--dim)}
+.goal-in{display:block;resize:none;overflow:hidden;field-sizing:content;min-height:42px;line-height:20px;width:100%;background:var(--bg);border:1px solid var(--line-in);border-radius:var(--r);padding:10px 12px;outline:none}
+
+/* ---------- buttons: 8px rounded rectangles; primary light, secondary raised with no border ---------- */
+.btn{padding:7px 14px;border-radius:var(--r);font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;transition:background-color var(--t-fast),border-color var(--t-fast)}
+.btn.primary{background:var(--fg);color:var(--on-accent)}
+.btn.primary:hover{background:var(--muted)}
+.btn.primary:disabled{opacity:.5;cursor:wait}
+.btn.secondary{background:var(--raised);color:var(--fg);font-weight:400}
+.btn.secondary:hover{background:rgb(36,38,35)}
+.btn.ghost{color:var(--muted);font-weight:400} .btn.ghost:hover{background:var(--raised);color:var(--fg)}
+/* row actions: borderless dim icons, a raised rounded square behind on hover */
+.mini{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 8px;border-radius:var(--r);font-size:13px;color:var(--dim);text-decoration:none;white-space:nowrap;transition:background-color var(--t-fast),color var(--t-fast)}
+.mini:hover{background:var(--raised);color:var(--fg)}
+.mini.dim{opacity:.4;cursor:not-allowed}
+.chip{font:12px/16px var(--mono);letter-spacing:.36px;background:var(--raised);border-radius:var(--r-s);padding:4px 8px;color:var(--muted);transition:background-color var(--t-fast),color var(--t-fast)}
+.chip:hover{color:var(--fg)}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--on-accent)}
+.chip[aria-pressed="true"] .c{color:var(--raised)}
+.chip .c{margin-left:6px;color:var(--dim)}
+.chips{display:flex;gap:6px;margin:-16px 0 24px;flex-wrap:wrap}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- rows: separated by space, a raised rounded background on hover ---------- */
+.list{display:flex;flex-direction:column;gap:2px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r);min-width:0;transition:background-color var(--t-fast)}
+.row.click,.trow .row{cursor:pointer}
+.row:hover{background:var(--raised)}
+.row.sel{background:var(--raised)}
+.row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.row .t .sub{display:block;font-size:14px;line-height:20px;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{color:var(--dim);white-space:nowrap}
+.row .meta.warn,.foot .warn,.path .warn{color:var(--red)}
+.row .acts{display:none;gap:2px}
+.row:hover .acts,.row:focus-within .acts{display:flex}
+/* digit badge: dim mono at rest; a filled 5px square on the hovered / selected row */
+.badge{color:var(--dim);width:18px;height:18px;line-height:18px;font-size:11px;border-radius:var(--r-s);flex:none;text-align:center}
+.row:hover>.badge:not(:empty),.row.sel>.badge:not(:empty){background:var(--accent-fill);color:var(--on-accent)}
+.check{position:relative;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--dim);flex:none}
+.check::after{content:"";position:absolute;inset:-4px}
+.check:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.rep{color:var(--dim)}
+/* status badge: tinted fill, text in the state colour */
+.st{--c:var(--dim);font:12px/16px var(--sans);padding:2px 8px 2px 6px;border-radius:var(--r-s);white-space:nowrap;flex:none;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.st.ready,.st.active,.st.verified,.st.ok{--c:var(--green)}
+.st.working{--c:var(--accent)}
+.st.waiting{--c:var(--amber)}
+.st.stale,.st.stalled,.st.wrong{--c:var(--red)}
+/* tags: project = neutral mono chip; person / area / due keep their hue on a 12% tint */
+.tag{--c:var(--muted);font:500 11px/18px var(--sans);padding:0 6px;border-radius:var(--r-s);background:var(--raised);color:var(--c);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;flex:none}
+.tag.work,.tag.skills,.tag.due,.tag.slack{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.tag.work{--c:var(--blue)} .tag.life{--c:var(--muted)} .tag.skills{--c:var(--teal)} .tag.due{--c:var(--amber)} .tag.slack{--c:var(--blue)}
+button.tag{cursor:pointer} button.tag:hover{color:var(--fg)}
+.trow .t{text-decoration:line-through;text-decoration-color:transparent;transition:text-decoration-color var(--t-fast),color var(--t-fast)}
+.tx{display:flex;flex-direction:column;gap:8px;padding:4px 12px 14px 38px}
+.tx input,.tx textarea{background:var(--bg);border:1px solid var(--line-in);border-radius:var(--r);padding:10px 12px;outline:none;width:100%;resize:none}
+.tx .src{font:12px var(--mono);color:var(--dim)} .tx .btns{gap:6px}
+.swap{animation:swap var(--t-fast) var(--ease-out)}
+@keyframes swap{from{opacity:0}}
+
+/* ---------- panels: 8px, 4% hairline, no shadow ---------- */
+.card,.col,.tstat,.tall,.chiplist{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
+.card{padding:20px;display:flex;flex-direction:column;gap:12px;text-align:left;width:100%;cursor:pointer;position:relative;transition:border-color var(--t-fast)}
+.card:hover{border-color:var(--edge)}
+.card .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .name{font-size:15px;font-weight:500}
+.status{display:flex;gap:8px;align-items:center}
+.hide-btn{position:absolute;right:12px;bottom:14px;opacity:0}
+.card:hover .hide-btn,.hide-btn:focus-visible{opacity:1}
+.goal{color:var(--muted);font-size:14px;line-height:20px}
+.goal.unset{color:var(--dim)}
+.bar{height:2px;border-radius:2px;background:var(--raised);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent-fill)}
+.card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:20px;color:var(--muted)}
+.card li{display:flex;gap:10px;align-items:center;min-width:0}
+.card li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card li::before{content:"";flex:none;width:5px;height:5px;border-radius:50%;border:1px solid var(--dim)}
+.card .foot{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--dim);padding-top:4px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.col{padding:16px 4px 4px;display:flex;flex-direction:column;gap:2px;transition:border-color var(--t-fast)}
+.col>h2{padding:0 12px 4px}
+.cols .col.drop{border-color:var(--edge)}
+.trow.dragging{opacity:.4}
+.chipline{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.chiplist{margin:-8px 0 24px;padding:4px;display:flex;flex-direction:column;gap:2px}
+
+/* ---------- drawer ---------- */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:4}
+.drawer{position:fixed;inset:8px 8px 8px auto;width:min(480px,calc(100% - 16px));background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px;overflow:auto;transform:translateX(calc(100% + 16px));transition:transform .25s ease;z-index:5}
+.drawer.open{transform:none;box-shadow:-30px 0 60px rgba(0,0,0,.5)}
+.drawer h3{font-size:24px;line-height:30px;font-weight:500;margin:4px 0;letter-spacing:-.6px}
+.drawer .close{position:absolute;top:20px;right:20px}
+.drawer .path{color:var(--dim);margin-bottom:20px;word-break:break-all}
+.drawer .sec+.list{margin-bottom:16px}
+.drawer section+section{border-top:1px solid var(--line);padding-top:24px}
+.goal-in+section{margin-top:12px}
+.brief{white-space:pre-wrap;font-size:14px;line-height:20px;color:var(--muted);background:var(--raised);border-radius:var(--r);padding:12px 16px;margin-top:12px}
+
+/* ---------- review ---------- */
+.week{display:flex;gap:10px;align-items:flex-end;height:120px;padding:8px 0}
+.week .day{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;color:var(--dim)}
+.week .bars{flex:1;width:100%;display:flex;gap:3px;align-items:flex-end;justify-content:center}
+.week .bars i,.legend i{display:block;width:12px;min-height:2px;border-radius:2px 2px 0 0}
+.legend i{border-radius:2px}
+.b-done{background:var(--accent-fill)} .b-add{background:var(--raised);outline:1px solid var(--edge);outline-offset:-1px}
+.legend{display:flex;gap:16px;color:var(--dim);font-size:14px} .legend span{display:flex;gap:6px;align-items:center} .legend i{height:10px}
+.tbar{width:30%;height:4px;border-radius:2px;overflow:hidden;background:var(--raised)}.tbar i{display:block;height:100%;background:var(--accent-fill)}
+.vrow .vstat{width:22px;text-align:center;padding:2px 0}
+.vrow.wrong .t b{text-decoration:line-through;color:var(--muted)}
+.vrow .t b{font-weight:500}
+#add-verify input{flex:1;min-width:0;background:none;border:0;outline:none;padding:6px 0}
+#add-verify input+input{border-left:1px solid var(--line);padding-left:12px}
+.tall{padding:24px;margin-bottom:16px;display:flex;align-items:center;gap:24px}
+.tall>div{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.tall .hl{--hairline-plate:var(--panel);flex:none;width:260px;margin:-24px 0}
+.tall b{font-weight:500;font-size:clamp(40px,6vw,56px);line-height:1.1;letter-spacing:-1.5px;color:var(--fg);font-variant-numeric:tabular-nums}
+.tall>div>span:last-child{font-size:14px;color:var(--dim)}
+.tstats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.tstat{padding:20px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tstat b{font-weight:500;font-size:32px;line-height:40px;letter-spacing:-1px;color:var(--fg);font-variant-numeric:tabular-nums}
+.tstat:first-child b{color:var(--accent)}
+.tstat span:last-child:not(.eyebrow){font-size:14px;color:var(--dim)}
+.tcharts{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.tbars{height:120px;display:flex;align-items:flex-end;gap:3px;margin-top:10px;border-bottom:1px solid var(--line);
+  background:repeating-linear-gradient(to top,transparent 0 29px,var(--line) 29px 30px)}
+.tbars i{flex:1;min-height:1px;border-radius:2px 2px 0 0;overflow:hidden;background:color-mix(in srgb,var(--accent-fill) 55%,var(--bg));display:flex;align-items:flex-end;transition:height .4s ease}
+.tbars i:hover{background:var(--accent)}
+.tbars i u{display:block;width:100%;background:var(--fg)}
+.tbars.hours i.nowh{background:var(--accent)}
+.taxis{display:flex;justify-content:space-between;color:var(--dim);margin-top:6px}
+@media (max-width:760px){.tstats{grid-template-columns:1fr 1fr}.tcharts{grid-template-columns:1fr}}
+/* how you use Orbit: share = green opacity on the raised tile */
+.usage .tcharts{row-gap:32px}
+.usage .tcharts .list{margin-top:10px}
+.umeta{color:var(--dim);padding:0 0 24px}
+.usage .row .meta{min-width:80px;text-align:right}
+.ugrid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;aspect-ratio:16/10;margin-top:10px}
+.ugrid i{--a:0%;border-radius:2px;background:color-mix(in srgb,var(--accent-fill) var(--a),var(--raised))}
+.urare{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--dim);margin-top:10px}
+
+/* ---------- focus, toast ---------- */
+.focus{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center}
+.focus .ft{font-size:clamp(28px,4vw,44px);line-height:1.1;font-weight:500;letter-spacing:-1.2px;max-width:900px;text-wrap:balance}
+.focus .step{color:var(--muted);font-size:16px;line-height:24px;max-width:620px}
+.focus .clock{font:500 clamp(48px,9vw,96px) var(--mono);color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:-.03em;transition:color var(--t-mid)}
+.focus .clock.paused{color:var(--dim)}
+.focus .x{position:absolute;top:20px;right:24px}
+.focus .fey{position:absolute;top:22px;left:24px}
+/* terrain while you work; it cross-fades (300ms) to settle when a task is done */
+.fstage{position:relative;width:420px;aspect-ratio:5/4;margin:-48px 0 -32px;flex:none}
+.fstage .hl{position:absolute;inset:0;transition:opacity 300ms var(--ease-out)}
+.fterrain{opacity:.6} .fsettle{opacity:0;pointer-events:none}
+.cele .fterrain{opacity:0} .cele .fsettle{opacity:1;pointer-events:auto}
+.fbody,.fctl{display:flex;flex-direction:column;align-items:center;gap:24px}
+.focus .btns{align-items:center}
+/* on Done the controls fade (200ms) and fold away (grid 1fr → 0fr), so the figure and title glide to the centre */
+.fctlw{display:grid;grid-template-rows:1fr;transition:grid-template-rows 400ms var(--ease-out) 150ms}
+.fctl{min-height:0;overflow:hidden;padding:2px;transition:opacity var(--t-mid)}
+.cele .fctlw{grid-template-rows:0fr}
+.cele .fctl{opacity:0;pointer-events:none}
+.fthead{position:relative}
+.ft span{background:linear-gradient(var(--muted),var(--muted)) no-repeat 0 58%/0 2px;transition:background-size 300ms var(--ease-out) 150ms,color 300ms 150ms}
+.cele .ft span{background-size:100% 2px;color:var(--muted)}
+.fdone{position:absolute;top:100%;left:0;right:0;margin-top:20px;font:14px/20px var(--mono);letter-spacing:.36px;color:var(--accent);opacity:0;transition:opacity var(--t-mid) 450ms}
+.cele .fdone{opacity:1}
+.fup{color:var(--muted);font-size:16px;margin-top:-8px}
+.fnext{color:var(--dim);font-size:14px;line-height:20px;max-width:900px}
+.fnext span{display:inline-block;vertical-align:bottom;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}
+/* focus: the chats for this task. Quiet strip, dim until a chat waits on you */
+.fchats{width:min(560px,100%);display:flex;flex-direction:column;gap:2px;text-align:left;font-size:14px;line-height:20px;transition:opacity var(--t-mid)}
+.cele .fchats{opacity:0;pointer-events:none}
+.fchats .flbl{color:var(--dim);font-size:13px;padding:0 8px 2px}
+.fcr{border-radius:var(--r);opacity:.55;transition:opacity var(--t-fast),background-color var(--t-fast)}
+.fcr.w,.fcr.open,.fcr:hover,.fcr:focus-within{opacity:1} .fcr:hover,.fcr.open{background:var(--raised)}
+.fcl{display:flex;align-items:center;gap:8px;padding:2px 4px 2px 0}
+.fch{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:4px 0 4px 8px;text-align:left;color:var(--fg)}
+.fch .ttl{flex:0 1 auto;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fch .q{color:var(--dim);margin-right:-4px}
+.fch .sub{flex:1;min-width:0;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fcr.w .sub{color:var(--amber)}
+.fcl .unpin{visibility:hidden} .fcr:hover .unpin,.fcl .unpin:focus-visible{visibility:visible}
+.fcr .creply{margin:0 8px 8px} .fcr .creply textarea{background:var(--bg)}
+.fchats .fmore{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:13px;padding:2px 0 0 8px}
+.fchats .fmore button{color:var(--dim)} .fchats .fmore button:hover{color:var(--fg)}
+.fchats .pal{width:100%;margin-top:4px}
+.fsum{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:8px 32px 32px;width:min(560px,100%);display:flex;flex-direction:column;align-items:center;gap:20px}
+.fsum .hl{--hairline-plate:var(--panel);width:300px;margin:0 0 -24px}
+.fsum h1{margin:0}
+.fsum .list{width:100%;text-align:left}
+.fsum .row{cursor:default} .fsum .row:hover{background:none}
+.fsum .check{border-color:var(--accent)} .fsum .undone .t{color:var(--dim);font-weight:400}
+/* picker: a full-screen launch view, Modal's tab list + figure panel. Plain text lines; picking lifts a line to --fg and numbers it */
+.fpk{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);gap:64px;padding:96px max(64px,calc(50vw - 600px)) 32px;animation:swap var(--t-mid) var(--ease-out)}
+.fpk>.fey{position:absolute;top:22px;left:24px} .fpk>.x{position:absolute;top:20px;right:24px}
+.fpk h1{font-size:34px;line-height:40px;letter-spacing:-.34px;margin:0 0 32px}
+.fpl{display:flex;flex-direction:column;min-height:0}
+.fpls{flex:1;min-height:0;overflow:auto;margin:0 -12px;padding:16px 0;mask-image:linear-gradient(transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.fpg{font:12px/20px var(--mono);letter-spacing:.36px;color:var(--dim);padding:0 12px 4px 48px}
+.fpg~.fpg{margin-top:20px}
+.fpi{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:baseline;width:100%;padding:6px 12px;border-radius:var(--r);font-size:18px;line-height:28px;text-align:left;color:var(--dim);scroll-margin-block:32px;transition:color var(--t-fast),background-color var(--t-fast)}
+.fpi:hover{color:var(--muted)}
+.fpi.cur{background:var(--raised);color:var(--muted)}
+.fpi[aria-selected="true"]{color:var(--fg)}
+.fpi .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fpi .n{font:13px/28px var(--mono);color:var(--accent);opacity:0;transform:translateX(-6px);transition:opacity var(--t-fast) var(--ease-out),transform var(--t-fast) var(--ease-out)}
+.fpi[aria-selected="true"] .n{opacity:1;transform:none}
+.fpi .p{font:12px/28px var(--mono);color:var(--dim);padding-left:16px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;visibility:hidden}
+.fpi:hover .p,.fpi.cur .p{visibility:visible}
+.fpnone{font-size:18px;line-height:28px;color:var(--dim);padding:6px 12px 6px 48px}
+.fph{font:12px/20px var(--mono);letter-spacing:.36px;color:var(--dim);padding-top:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fph b{font-weight:400;color:var(--fg)}
+.fph i{font-style:normal;color:var(--accent);animation:blink 1s steps(1) infinite} @keyframes blink{50%{opacity:0}}
+.fpr{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:20px;min-height:0}
+.fpfig{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 24px}
+.fpfig .hl{--hairline-plate:var(--panel);width:100%}
+.fpgo{display:flex;flex-direction:column;align-items:flex-start;gap:20px;min-height:74px}  /* Start's slot is kept, so the panel doesn't jump when it appears */
+.fpk.none .fpl{justify-content:center}
+.fpsum{font:12px/20px var(--mono);letter-spacing:.36px;color:var(--muted);min-height:20px}
+.fpsum.idle{color:var(--dim)}
+.fpsum.pulse{animation:fpulse 600ms var(--ease-out)} @keyframes fpulse{30%{color:var(--accent)}}
+.fdur{color:var(--fg);text-decoration:underline dotted var(--dim);text-underline-offset:4px;border-radius:var(--r-s)}
+.fdur:hover{text-decoration-color:var(--fg)}
+.fpr .btn:not([hidden]){animation:rise 160ms var(--ease-out)} @keyframes rise{from{opacity:0;transform:translateY(4px)}}
+/* start: unpicked lines and the panel fade (160ms), the first pick glides to the centre under the fading-in timer */
+.fpk>*{transition:opacity 160ms var(--ease-out)}
+.fpk.going>:not(.fglide),.fpk.going .fpi:not([aria-selected="true"]),.fpk.going .fpg{opacity:0}
+.fglide{position:fixed;margin:0;z-index:1;color:var(--fg);transition:transform 300ms var(--ease-out),opacity 200ms 160ms}
+.focus{animation:swap var(--t-mid) var(--ease-out)}
+@media (max-width:899px){
+  .fpk{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:16px;padding:72px 16px 16px}
+  .fpfig{display:none}
+  .fpgo{flex-direction:row;justify-content:space-between;align-items:center;min-height:0;width:100%}
+}
+.sec .fbtn{padding:1px 12px}
+.sec>.more,.sec>.btn{margin-block:-4px}  /* buttons overhang the label row, so both Home columns start on one line */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:var(--r);font-size:14px;font-weight:500;z-index:40;animation:toast-in var(--t-mid) var(--ease-out)}
+.toast.err{background:var(--red)}
+@keyframes toast-in{from{transform:translate(-50%,8px);opacity:0}}
+.toast .undo{font-weight:500;margin-left:2px;text-decoration:underline;text-underline-offset:2px}
+
+/* ---------- palette, ? sheet, ⋯ menu ---------- */
+.pal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 0;z-index:10}
+.pal{width:min(560px,100%);background:var(--panel);border:1px solid var(--line-in);border-radius:var(--r);padding:8px;overflow:hidden}
+.pal input{width:100%;background:var(--bg);border:1px solid var(--line-in);border-radius:var(--r);padding:10px 12px;outline:none}
+.pal .res{max-height:50vh;overflow:auto;padding-top:6px;display:flex;flex-direction:column;gap:2px}
+.pal .it{display:flex;gap:12px;align-items:center;padding:10px 12px;width:100%;text-align:left;border-radius:var(--r)}
+.sheet{display:flex;flex-direction:column;gap:2px}
+.sheet .hl{--hairline-plate:var(--panel);width:240px;margin:4px auto 0}
+.pal .it:hover,.pal .it[aria-selected="true"]{background:var(--raised)}
+.pal .it .k{font:14px var(--sans);color:var(--dim);width:64px;flex:none}
+.sheet .it .k{font:12px var(--mono);letter-spacing:.36px}
+h2 .note{font-size:14px;font-weight:400;color:var(--dim)}
+.sheet .it{cursor:default} .sheet .it .k{width:110px}
+.menu{position:fixed;z-index:25;background:var(--panel);border:1px solid var(--line-in);border-radius:var(--r);padding:4px;min-width:200px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.menu button,.menu a{display:flex;width:100%;text-align:left;padding:6px 10px;border-radius:var(--r-s);font-size:14px;color:var(--fg);text-decoration:none}
+.menu button:hover,.menu a:hover{background:var(--raised)} .menu .red{color:var(--red)}
+.menu .rep-row{display:flex;gap:4px;padding:4px 10px;font-size:14px;color:var(--muted);align-items:center}
+.menu .rep-row button{width:auto;padding:0 8px;font-size:13px;color:var(--dim)} .menu .rep-row button[aria-pressed="true"]{color:var(--accent)}
+
+/* ---------- Home: Tasks | Claude, each scrolls on its own ---------- */
+.htop{display:flex;gap:8px;align-items:baseline;margin-bottom:16px} .htop button{color:var(--accent)}
+.home{display:grid;grid-template-columns:38fr 62fr;gap:32px;align-items:start}
+.hcol{min-width:0}
+.hcol .tag,.col .tag{max-width:110px}
+.eyebrow+.addbox{margin-top:12px}
+/* lens header: the project as the page headline, its goal, one mono meta line */
+.lhead{margin:0 0 32px}
+.lhead h1{font-size:34px;line-height:40px;letter-spacing:-.34px;margin:8px 0 6px;display:flex;align-items:baseline;gap:16px;min-width:0}
+.lhead h1>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lstate{margin-left:auto;display:flex;align-items:center;gap:8px;font:12px/16px var(--mono);letter-spacing:.36px;color:var(--muted);white-space:nowrap}
+.lgoal{display:block;width:100%;text-align:left;font-size:15px;line-height:22px;color:var(--muted);padding:0;border-radius:var(--r-s);transition:color var(--t-fast)}
+.lgoal:hover{color:var(--fg)} .lgoal.unset{color:var(--dim)} .lgoal.unset:hover{color:var(--muted)}
+.lgoal-in{display:block;width:100%;font-size:15px;line-height:22px;background:none;border:0;outline:none;padding:0;color:var(--fg);box-shadow:0 1px 0 var(--focus)}
+.lmeta{display:flex;align-items:center;gap:16px;margin-top:16px;color:var(--dim)}
+.lmeta .meta{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lmeta .amber{color:var(--amber)}
+.lbrief{position:relative;margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 48px 16px 20px;white-space:pre-wrap;font-size:14px;line-height:22px;color:var(--muted)}
+.lbrief .mini{position:absolute;top:12px;right:12px}
+.later{display:block;color:var(--dim);margin-top:24px} .later:hover{color:var(--fg);background:var(--raised)}
+.plan{color:var(--muted);font-size:14px;line-height:20px;padding:0 12px 8px}
+.down-line{color:var(--red);font-size:13px;margin-bottom:12px}
+.env-line{color:var(--muted);font-size:13px;margin-bottom:12px} .env-line code{font-family:"DM Mono",monospace;font-size:12px}
+.demo-tag{font:500 10px/1 "DM Mono",monospace;letter-spacing:.04em;color:var(--dim);border:1px solid color-mix(in srgb,var(--dim) 50%,transparent);border-radius:4px;padding:3px 5px;margin-left:auto}
+.row.crow{align-items:flex-start}
+.row.crow .t{line-height:20px}
+.row.crow .badge{margin-top:1px}
+.row.crow .tag,.row.crow .st{margin-top:1px}
+.row.crow .meta{line-height:20px;min-width:24px;text-align:right}
+.row.crow .acts{height:20px;align-items:center}
+/* running cards: two quiet lines; one opens at a time into a --panel card with a 6% hairline (accordion) */
+.ccard{border:1px solid transparent;border-radius:var(--r);transition:background-color var(--t-mid) var(--ease-out),border-color var(--t-mid),padding var(--t-mid) var(--ease-out)}
+.ccard.open{background:var(--panel);border-color:var(--line-in);padding:8px;position:relative}
+.ccard>.row{background:none}
+.ccard>.row:hover,.ccard>.row.sel{background:var(--raised)} .ccard.open>.row:hover{background:none}
+.ccard>.row .acts{display:flex;opacity:0;pointer-events:none;transition:opacity var(--t-fast)}
+.ccard>.row:hover .acts,.ccard>.row:focus-within .acts,.ccard.open>.row .acts{opacity:1;pointer-events:auto}
+.ccard.open>.row .sub{display:none}
+/* grid-template-rows 0fr → 1fr: height animates without measuring */
+.cx{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--t-mid) var(--ease-out)}
+.cx>div{min-height:0;overflow:hidden;opacity:0;visibility:hidden;transition:opacity var(--t-fast),visibility 0s var(--t-mid)}
+.ccard.open .cx{grid-template-rows:1fr}
+.ccard.open .cx>div{opacity:1;visibility:visible;transition:opacity var(--t-fast) 60ms}
+.cbody{padding:2px 12px 12px 40px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.cdo{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* question / full message, rendered from light markdown */
+.md{overflow-wrap:anywhere;color:var(--muted);font-size:14px;line-height:22px}
+.md>div+div{margin-top:8px}
+.md p{margin:0}
+.md .li{display:flex;gap:8px;padding-left:2px}
+.md .li .ln{color:var(--dim);flex:none;min-width:14px}
+.md code{font:12px var(--mono);background:var(--raised);border-radius:var(--r-s);padding:0 4px}
+.md b{font-weight:500;color:var(--fg)}
+.cfull{display:none;max-height:240px;overflow:auto;padding:0 6px 24px 0;-webkit-mask-image:linear-gradient(#000 calc(100% - 32px),transparent);mask-image:linear-gradient(#000 calc(100% - 32px),transparent)}
+.cbody.full .cq{display:none} .cbody.full .cfull{display:block}
+.cbody>.more{align-self:flex-start;margin:-4px 0 0;padding:0}
+.creply{position:relative;min-width:0}
+.creply textarea{width:100%;display:block;background:var(--raised);border:1px solid var(--line-in);border-radius:var(--r);padding:10px 36px 10px 12px;outline:none;resize:none;height:42px;max-height:130px;line-height:20px}
+.creply .ent{position:absolute;right:12px;bottom:11px;font:12px/20px var(--mono);color:var(--dim);pointer-events:none}
+.chint{font-size:12px;line-height:16px;color:var(--dim);margin-top:-4px}
+.qlinks{display:flex;gap:8px;flex-wrap:wrap} .qlinks .btn{font-size:14px;line-height:20px}
+
+/* ---------- ?mini = desktop dropdown: no rail, transparent so the native blur shows through ---------- */
+body.widget{background:transparent;display:block}
+body.widget .rail,body.widget .drawer{display:none}
+body.widget main{padding:14px 10px 10px;overflow:auto;height:100%}
+body.widget .sec{margin:18px 0 4px;padding:0 10px}
+body.widget .row{padding:8px 10px}
+body.widget .tag{max-width:90px}
+/* the dropdown's section headings already name the state: only approval keeps its badge */
+body.widget [data-sec] .st:not(.appr){display:none}
+body.widget .addbox{margin:16px 0 0;padding:8px 12px}
+body.widget .chipline{margin:12px 0 0}
+body.widget .list.scroll{max-height:min(46vh,320px);overflow-y:auto;overscroll-behavior:contain}
+body.widget .toast{left:12px;right:12px;bottom:12px;transform:none;text-align:center;animation-name:toast-in-w}
+@keyframes toast-in-w{from{transform:translateY(8px);opacity:0}}
+.mini-top{display:flex;align-items:center;gap:8px;padding:0 10px;-webkit-user-select:none;user-select:none}
+.hdr .nm{font-weight:500} .hdr .tok{color:var(--accent)} .hdr .k{color:var(--dim)} .hdr .sp{flex:1}
+
+@media (max-width:760px){
+  body{flex-direction:column}
+  .rail{width:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px}
+  .brand,.rail .spacer,.kbd,.rsec,.plist,.planet{display:none}
+  .cols{grid-template-columns:1fr}
+}
+/* hairline figures: sparse signature moments; gone on narrow screens */
+.hl{flex:none}
+.nowempty{display:flex;align-items:center;gap:8px;max-height:140px;overflow:hidden}
+.nowempty .hl{width:160px}
+.nowempty .quiet{flex:1;min-width:0}
+.idle{display:flex;flex-direction:column;align-items:center;padding:24px 0 8px}
+.idle .hl{width:320px}
+.headrow{display:flex;justify-content:space-between;align-items:center;gap:24px}
+.headrow .hl{width:260px;margin:-24px 0 -8px}
+@media (max-width:899px){.hl{display:none}}
+/* token odometer: only changed digits roll up, right to left */
+.odo{display:inline-flex;font-variant-numeric:tabular-nums;overflow:hidden;vertical-align:bottom}
+.odo span{display:inline-block}
+.odo .roll{animation:roll var(--t-slow) var(--ease-out) both} @keyframes roll{from{transform:translateY(100%);opacity:0}}
+.odo.glow{animation:glow 1s ease-out} @keyframes glow{50%{color:var(--fg)}}
+/* done tick: stroke draws + title strikes (120ms), row fades (120ms) while its height collapses (200ms) */
+.check svg{position:absolute;inset:-1.5px;width:16px;height:16px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:square;stroke-dasharray:1;stroke-dashoffset:1;animation:draw var(--t-fast) var(--ease-out) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.trow.ticking .t{text-decoration-color:var(--muted);color:var(--muted)}
+.trow.going{opacity:0;height:0!important;overflow:hidden;transition:opacity var(--t-fast),height var(--t-mid) var(--ease-out)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="Sections" data-region="rail">
+  <div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-21 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="3.8" fill="none" stroke="#7fee64" stroke-opacity=".3" stroke-width="1.6"/><circle cx="12" cy="12" r="4.8" fill="#7fee64"/><path d="M1.5 12a10.5 3.8 0 0 0 21 0" fill="none" stroke="#7fee64" stroke-width="1.6"/><circle cx="18.1" cy="15.1" r="1.7" fill="#eaffe4"/></g></svg>Orbit<span class="demo-tag" id="demo-tag" title="Fake data from --demo: nothing here is real" hidden>demo data</span></div>
+  <button class="nav" data-v="home" data-log="nav.home" aria-current="page"><svg class="ic" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><circle cx="7" cy="7" r="3"/><ellipse cx="7" cy="7" rx="6.2" ry="2.3" transform="rotate(-24 7 7)"/></svg>Home <span class="n" id="n-home"></span></button>
+  <button class="nav" data-v="board" data-log="nav.board"><svg class="ic" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" aria-hidden="true"><rect x="1.4" y="1.6" width="2.9" height="10.8" rx=".6"/><rect x="5.55" y="1.6" width="2.9" height="7.4" rx=".6"/><rect x="9.7" y="1.6" width="2.9" height="4.6" rx=".6"/></svg>Board <span class="n" id="n-board"></span></button>
+  <button class="nav" data-v="review" data-log="nav.review"><svg class="ic" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" aria-hidden="true"><rect x="1.4" y="8.4" width="2.9" height="4" rx=".6"/><rect x="5.55" y="5.2" width="2.9" height="7.2" rx=".6"/><rect x="9.7" y="1.6" width="2.9" height="10.8" rx=".6"/></svg>Review <span class="n" id="n-review"></span></button>
+  <div class="rsec">Projects <span id="n-proj"></span></div>
+  <div class="plist" id="plist"></div>
+  <div class="spacer"></div>
+  <div class="planet" id="planet" role="button" tabindex="0" data-planet data-log="rail.planet" hidden><canvas aria-hidden="true"></canvas><div class="pcap" aria-hidden="true"></div></div>
+  <button class="kbd" id="open-pal" data-log="palette.open">jump <b>⌘K</b></button>
+  <button class="kbd" id="open-sheet" data-log="keys.sheet">keys <b>?</b></button>
+</nav>
+
+<main><div class="wrap" id="view"></div></main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Project detail" data-region="drawer"></aside>
+<div id="pal-root"></div>
+<div id="toast-root"></div>
+<div id="menu-root"></div>
+
+<script type="module">import("/vendor/hairline/index.js").then(m => { window.HL = m; window.figs(); }, () => {});</script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rel = ms => { if (!ms) return "—"; const m = Math.round((Date.now() - ms) / 60000);
+  return m < 1 ? "now" : m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d"; };
+const base = p => (p || "").split("/").pop();
+const pname = k => (S && S.projects.find(p => p.path === k)?.name) || base(k).replace(/^(name|group):/, "");
+
+let down = false, openChip = null, recentAll = false;
+try { openChip = localStorage.getItem("chip") || null; } catch {}
+let S = null, view = "home", filter = "all", openProject = null, briefs = {};
+try { view = localStorage.getItem("view") || "home"; } catch {}
+view = new URLSearchParams(location.search).get("v") || view;
+view = {today: "home", sessions: "home", tasks: "board"}[view] || view;
+// project lens: one project at a time filters Home and Board (Review and the dropdown ignore it); persists across reloads
+let lens = null, railAll = false, laterOpen = false, goalEdit = false;
+try { lens = localStorage.getItem("lens") || null; } catch {}
+const lensOn = () => !MINI && lens && (view === "home" || view === "board") ? lens : null;
+function setLens(k) { lens = k || null; expanded = null; selKey = null; laterOpen = goalEdit = false;
+  try { lens ? localStorage.setItem("lens", lens) : localStorage.removeItem("lens"); } catch {} }
+window.go = v => { view = v; openProject = null; try { localStorage.setItem("view", v); } catch {} render(); };
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json", "X-Console": "1"}, body: JSON.stringify(body)} : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Something went wrong");
+  return j;
+}
+let undoFn = null;
+function toast(msg, err, undo) {
+  const t = document.createElement("div"); t.className = "toast" + (err ? " err" : ""); t.textContent = msg;
+  undoFn = undo || null;
+  if (undo) { t.insertAdjacentHTML("beforeend", ` <button class="undo" data-log="toast.undo">· Undo</button>`); t.lastChild.onclick = () => doUndo(); }
+  $("#toast-root").replaceChildren(t); setTimeout(() => { t.remove(); if (undoFn === undo) undoFn = null; }, undo ? 6000 : 3200);
+}
+let undoing = false;  // the Undo re-POST logs as "undo", not as a second move/snooze
+function doUndo() { const f = undoFn; if (!f) return; undoFn = null; $("#toast-root").replaceChildren(); log("undo"); undoing = true; f(); undoing = false; }
+// the popover tells Swift to close: "restore" re-activates the app you were in, "stay" leaves focus where it went (a chat)
+const closePop = how => window.webkit?.messageHandlers?.orbit?.postMessage({close: how});
+let pendingToast = null;
+window.onShow = first => {  // Swift calls this each time the dropdown opens
+  visitStart();
+  if (first) toast("That's the shortcut. ⌃⌥Space from anywhere.");
+  else if (pendingToast) { toast(pendingToast); pendingToast = null; }
+  refresh(true);
+};
+// bg = a poll, not the read after an action: it sends the state's ETag, and a 304 means no parse and no render
+// (except once a minute, so the "5m ago" labels still move)
+let stTag = "", paintAt = 0;
+async function refresh(bg) {
+  try {
+    const r = await fetch("/api/state", bg && S && stTag ? {headers: {"If-None-Match": stTag}} : {});
+    if (r.status === 304) { if (down || Date.now() - paintAt > 60000) { down = false; paintAt = Date.now(); render(); } return; }
+    if (!r.ok) throw new Error("state " + r.status);
+    const next = await r.json(); stTag = r.headers.get("ETag") || ""; paintAt = Date.now();
+    if (S && next.ui !== S.ui) { visitT0 = 0; vt.k = null; return location.reload(); }  // Orbit was updated: load the new page (not a visit end, so no session / view_time)
+    if (S && (document.querySelector(".claude:hover, body.widget main:hover") || document.activeElement?.dataset?.reply)) {  // the one freeze: no re-sort under the pointer or while you type a reply
+      const pos = new Map(S.sessions.map((s, i) => [s.id, i]));
+      next.sessions.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
+    }
+    down = false; S = next; render(); focusHook?.();
+  }
+  catch (e) { down = true; if (MINI) return render(); toast("Can't reach Orbit's server. Quit and reopen Orbit.", true); }
+}
+// ---------- usage log: action + where + how, ids hashed server-side, never titles. Targets are data-log names; the server whitelists every field ----------
+let via = "click", acts = 0;  // acts: clicks + keys in this visit
+const surface = () => MINI ? "dropdown" : openProject ? "drawer" : view;
+function log(action, id, extra) {
+  if (/^(click|key):/.test(action)) acts++;
+  fetch("/api/log", {method: "POST", keepalive: true, headers: {"Content-Type": "application/json", "X-Console": "1"},
+    body: JSON.stringify({action, surface: surface(), via: extra?.dur != null ? "auto" : via, id, lens: lensOn() ? "project" : "all", ...extra})}).catch(() => {});
+}
+const regionOf = el => MINI ? "dropdown" : el.closest(".fpk, .focus") ? "focus" : el.closest("#pal-root, #menu-root, #toast-root") ? "sheet" : el.closest("[data-region]")?.dataset.region || "header";
+function kindOf(el) {  // chat rows: their state; task rows: their lane. Never a title
+  const m = el.closest(".menu") ? menuFor || "" : null, sid = m != null ? m.startsWith("s:") && m.slice(2) : el.closest("[data-sid]")?.dataset.sid;
+  const tid = m != null ? !m.startsWith("s:") && m : el.closest("[data-tid]")?.dataset.tid;
+  return sid ? S?.sessions.find(s => s.id === sid)?.group : tid ? S?.tasks.find(t => t.id === tid)?.lane : undefined;
+}
+const cell = (v, max) => Math.max(0, Math.min(9, Math.floor(v / max * 10)));
+// passive: time per view + how far it was scrolled (on leave, ≥2s), one `session` per open-to-hidden visit, hover ≥1.5s with no click (once per target per visit)
+let vt = {k: null, t0: 0, max: 0}, visitT0 = document.hidden ? 0 : Date.now(), hov = null;
+const hovSeen = new Set();
+function depth() { const m = $("main"); if (!vt.k || !m) return;
+  const p = m.scrollHeight <= m.clientHeight + 1 ? 100 : Math.round((m.scrollTop + m.clientHeight) / m.scrollHeight * 100); if (p > vt.max) vt.max = p; }
+function viewEnd() { if (!vt.k) return; const dur = Date.now() - vt.t0;
+  if (dur >= 2000) { log("view_time", undefined, {target: vt.k, dur}); log("scroll_depth", undefined, {target: vt.k, max: vt.max, dur}); }
+  vt.k = null; }
+function viewMark() { const k = MINI ? "mini" : view; if (document.hidden) return; if (vt.k !== k) { viewEnd(); vt = {k, t0: Date.now(), max: 0}; } depth(); }
+function hovEnd() { const h = hov; hov = null; if (!h || h.clicked || hovSeen.has(h.t)) return;
+  const dur = Math.min(Date.now() - h.t0, 60000); if (dur >= 1500) { hovSeen.add(h.t); log("hover_dwell", undefined, {target: h.t, region: h.r, dur}); } }
+function visitStart() { if (visitT0) return; visitT0 = Date.now(); acts = 0; hovSeen.clear(); if (S) viewMark(); }
+function visitEnd() { hovEnd(); viewEnd(); if (!visitT0) return; const dur = Date.now() - visitT0; visitT0 = 0;
+  if (dur >= 500) log("session", undefined, {dur, actions: acts}); }
+document.addEventListener("visibilitychange", () => document.hidden ? visitEnd() : visitStart());
+addEventListener("pagehide", visitEnd);
+if (new URLSearchParams(location.search).has("mini")) { addEventListener("blur", visitEnd); addEventListener("focus", visitStart); }  // the popover closes by losing focus
+document.addEventListener("pointerover", e => { if (e.pointerType && e.pointerType !== "mouse") return;
+  const el = e.target.closest?.("[data-log]"), t = el?.dataset.log; if (t === hov?.t) return;
+  hovEnd(); if (t) hov = {t, t0: Date.now(), r: regionOf(el)}; }, {passive: true});
+document.documentElement.addEventListener("mouseleave", hovEnd);
+const actName = (path, b = {}) => path === "/api/task" ? (b.delete ? "delete" : b.lane === "done" ? "done" : !b.id ? "add" : b.lane ? "move" : "snoozeUntil" in b ? "snooze" : "edit")
+  : path === "/api/open-session" ? "open_chat" : path === "/api/clear" ? (b.undo ? "undo" : "clear") : path.slice(5).replace(/-/g, "_");
+document.addEventListener("click", e => { if (e.detail) via = "click"; const b = e.target.closest("[data-log], button, a, [data-open], [data-doc], [data-proj]");
+  if (!b || b.matches("input, textarea")) return;
+  const key = (Object.keys(b.dataset).find(k => k !== "log") || b.id || b.tagName).replace(/[^A-Za-z0-9]/g, "").slice(0, 12), target = b.dataset.log || "ds." + key.toLowerCase();
+  if (hov?.t === target) hov.clicked = true;
+  log("click:" + key, undefined, {target, region: regionOf(b), kind: kindOf(b), ...(e.detail ? {gx: cell(e.clientX, innerWidth), gy: cell(e.clientY, innerHeight)} : {})}); }, true);
+async function act(path, body, ok, undo) {
+  if (!undoing) log(actName(path, body), body && (body.id || body.path ? String(body.id || body.path) : undefined));
+  try { const r = await api(path, body); if (ok) toast(typeof ok === "function" ? ok(r) : ok, false, undo); await refresh(); return r; }
+  catch (e) { toast(e.message, true); }
+}
+
+const lanes = () => ({now: [], next: [], later: [], done: []});
+const snoozed = t => t.lane !== "done" && (t.snoozeUntil || 0) > Date.now();
+function byLane(tasks) { const l = lanes(); tasks.filter(t => !snoozed(t)).forEach(t => (l[t.lane] || l.next).push(t)); return l; }
+const openTasks = () => S.tasks.filter(t => t.lane !== "done" && !snoozed(t));
+const today = () => new Date().toLocaleDateString("en-CA");  // YYYY-MM-DD, local
+const dueTag = t => !t.due ? "" : `<span class="tag ${t.due <= today() ? "due" : ""}" title="Due ${esc(t.due)}">${t.due < today() ? "overdue" : t.due === today() ? "due today" : "due " + esc(new Date(t.due + "T12:00").toLocaleDateString(undefined, {day: "numeric", month: "short"}))}</span>`;
+const tomorrow6 = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(6, 0, 0, 0); return d.getTime(); };
+
+// ---------- task row: calm at rest ----------
+let expanded = null, menuFor = null;
+const nowFull = () => byLane(S.tasks).now.length >= 3;
+function taskRow(t, o = {}) {
+  const mv = t.lane === "now" ? `<button class="mini" data-move="next" data-id="${t.id}" data-log="task.move">→ next</button>`
+    : nowFull() ? `<button class="mini dim" data-move="now" data-id="${t.id}" data-log="task.move" title="Now is full (3)">→ now</button>` : `<button class="mini" data-move="now" data-id="${t.id}" data-log="task.move">→ now</button>`;
+  const link = t.sessionId ? `<button class="mini" data-open="${esc(t.sessionId)}" data-log="task.chat" title="Open chat">↗</button>`
+    : t.link ? `<a class="mini" href="${esc(t.link)}" target="_blank" rel="noopener" data-log="task.slack" title="Open in Slack">↗</a>` : "";
+  // coloured tags, max 2: Slack person (blue) or area (no project), plus due; the muted project tag only if there's room
+  const who = t.source === "slack" ? `<span class="tag slack" title="${esc((t.kind === "promise" ? "You promised" : "Asked by " + t.who) + (t.channel ? " in #" + t.channel : ""))}">${t.kind === "promise" ? "promised" : esc(t.who || "slack")}</span>` : "";
+  const area = !t.project && !who ? `<span class="tag ${esc(t.area)}">${esc(t.area)}</span>` : "";
+  const due = dueTag(t), room = [who, area, due].filter(Boolean).length < 2;
+  const tag = t.project && t.project !== lensOn() && room ? (MINI ? `<span class="tag">${esc(pname(t.project))}</span>` : `<button class="tag" data-proj="${esc(t.project)}" data-log="task.project">${esc(pname(t.project))}</button>`) : "";
+  const ex = expanded === t.id && !o.mini;
+  return `<div class="trow" data-tid="${t.id}" ${o.board ? 'draggable="true"' : ""}><div class="row" ${o.mini ? "" : `data-expand="${t.id}" data-log="task.expand"`}>
+    <button class="check" aria-label="Mark done" data-done="${t.id}" data-log="task.done"></button>${t.repeat ? `<span class="rep" title="Repeats ${t.repeat}">↻</span>` : ""}
+    <span class="t ${swapped(t)}" title="${esc(t.title)}">${esc(t.title)}</span>
+    <span class="acts">${o.mini ? "" : mv}<button class="mini" data-menu="${t.id}" data-log="task.menu" aria-label="More">⋯</button></span>
+    ${tag}${area}${due}${who}${link}</div>
+    ${ex ? `<div class="tx"><input data-tedit="${t.id}" value="${esc(t.title)}" aria-label="Title">
+      <textarea data-tnotes="${t.id}" rows="2" placeholder="Next step / notes">${esc(t.step || "")}</textarea>
+      ${t.source === "slack" ? `<span class="src">${t.kind === "promise" ? "You promised" : "Asked by " + esc(t.who)}${t.channel ? " in #" + esc(t.channel) : ""}</span>` : ""}
+      ${o.board ? "" : `<div class="btns"><button class="btn secondary" data-focus="${t.id}" data-log="task.focus">Focus</button></div>`}</div>` : ""}</div>`;
+}
+// ⋯ menu: Focus · Open chat · Move to Later · Snooze · Repeat · Delete
+function taskMenu(id, anchor) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  menuFor = id;
+  const r = anchor.getBoundingClientRect(), rep = t.repeat || "off";
+  $("#menu-root").innerHTML = `<div class="menu" role="menu" style="top:${Math.max(8, Math.min(r.bottom + 4, innerHeight - 250))}px;left:${Math.max(8, Math.min(r.right - 200, innerWidth - 212))}px">
+    <button data-focus="${t.id}" data-log="menu.focus">Focus</button>
+    ${t.sessionId ? `<button data-open="${esc(t.sessionId)}" data-log="menu.chat">Open chat ↗</button>` : ""}
+    ${t.lane !== "later" ? `<button data-move="later" data-id="${t.id}" data-log="menu.later">Move to Later</button>` : ""}
+    <button data-snooze="${t.id}" data-log="menu.snooze">Snooze till tomorrow</button>
+    <div class="rep-row">Repeat ${["off", "daily", "weekly"].map(x => `<button data-repeat="${t.id}" data-r="${x}" data-log="menu.repeat" aria-pressed="${rep === x}">${x}</button>`).join("")}</div>
+    <button class="red" data-del="${t.id}" data-log="menu.delete">Delete</button></div>`;
+}
+const closeMenu = () => { menuFor = null; $("#menu-root").innerHTML = ""; };
+// every task change names itself and can be undone for 6s: Undo re-POSTs the prior {lane, snoozeUntil}
+function taskAct(id, patch, label) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  const prev = {id, lane: t.lane, snoozeUntil: t.snoozeUntil || 0};
+  closeMenu();
+  return act("/api/task", {id, ...patch}, `${label}: ${t.title}`, () => act("/api/task", patch.delete ? {id, restore: true} : prev));
+}
+function moveTask(id, lane) {
+  const t = S.tasks.find(x => x.id === id); if (!t || t.lane === lane) return;
+  if (lane === "now" && nowFull()) return toast("Now is full (3)", true);
+  return taskAct(id, {lane}, "Moved to " + lane[0].toUpperCase() + lane.slice(1));
+}
+
+// ---------- Claude rows: one look everywhere ----------
+const unlink = s => (s || "").replace(/\[([^\]]+)\]\([^)]*\)?/g, "$1");
+const lastSentence = s => { const xs = unlink(s).replace(/[*`#_]+|^\s*[-•]\s*/g, "").split(/(?<=[.?!])\s+/).filter(Boolean); const l = xs[xs.length - 1] || "";
+  return l.length > 70 ? "…" + l.slice(-70) : "…" + l; };
+const groups = () => { const L = lensOn(), g = k => S.sessions.filter(s => s.group === k && (!L || s.project === L));
+  return {waiting: g("waiting"), ready: g("ready"), working: g("working"), recent: g("recent"), stale: g("stale")}; };
+const digitRows = () => { const g = groups(); return [...g.waiting, ...g.ready, ...g.working]; };  // 1–9 in this order
+function claudeRow(s) {
+  const n = digitRows().indexOf(s) + 1, g = s.group;
+  const right = g === "ready" || g === "working" ? (s.tokensToday ? fmtTok(s.tokensToday) : "") : g === "stale" ? `${s.dirty} uncommitted` : rel(s.last);
+  const sub = g === "waiting" ? `<span class="sub">${esc(s.ask === "approval" && s.doing ? s.doing : lastSentence(s.lastSaid))}</span>`
+    : g === "working" && s.doing ? `<span class="sub">${esc(doingLine(s))}</span>` : "";
+  const tag = s.projectName && s.project !== lensOn() ? (MINI ? `<span class="tag">${esc(s.projectName)}</span>` : `<button class="tag" data-proj="${esc(s.project)}" data-log="chat.project">${esc(s.projectName)}</button>`) : "";
+  return `<div class="row click crow" data-open="${esc(s.id)}" data-sid="${esc(s.id)}" ${g === "recent" ? 'data-log="recent.row"' : 'data-log="chat.row"'} tabindex="-1" role="button" title="${esc(s.lastSaid ? "Claude: " + s.lastSaid : "Open in Claude")}">
+    <span class="badge">${n && n < 10 ? n : ""}</span><span class="t">${esc(s.title)}${sub}</span>
+    <span class="acts">${g === "waiting" || g === "ready" ? `<button class="mini" data-clear="${esc(s.id)}" data-log="chat.clear" title="Not waiting on me">clear</button>` : ""}<button class="mini" data-assign="${esc(s.id)}" data-log="chat.assign" title="Add to project">⋯</button></span>
+    ${tag}${stBadge(s)}<span class="meta ${g === "stale" ? "warn" : ""}">${esc(right)}</span></div>`;
+}
+const claudeSec = (label, xs) => xs.length ? `<div class="sec">${label}</div><div class="list" data-sec="${label.toLowerCase()}"${label === "Recent" ? ' data-region="recent"' : ""}>${xs.map(claudeRow).join("")}</div>` : "";
+// ---------- running cards: 2 quiet lines each; one opens at a time with the full text and a reply field ----------
+const drafts = {};  // by session id, in memory: survive every refresh
+let openCard = null, runAll = false, hintFor = null;
+try { openCard = localStorage.getItem("openCard") || null; } catch {}
+const doingLine = s => (s.doing || "") + (s.step ? ` · step ${s.step.n}/${s.step.of}` : "");
+// ponytail: regex sentence split, good enough for one truncated line; the server's lastFull is the source
+const askQ = t => { const xs = unlink(t).replace(/[*`#_]+/g, "").split(/(?<=[.?!])\s+|\n+/).map(x => x.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean);
+  let i = xs.findLastIndex(x => x.includes("?") || /^(Next:|Reply|Tell me)/i.test(x)); if (i < 0) i = xs.length - 1;
+  return xs.slice(Math.max(0, i)).join(" "); };
+const ago = ms => { const x = Math.max(0, Math.round((Date.now() - ms) / 1000)); return x < 60 ? x + "s" : rel(ms); };
+const askWord = s => s.ask === "approval" ? "Needs approval" : "Asked you";
+// Render-style status badge: glyph + word on a 12% tint of the state colour
+const stBadge = s => { const g = s.group, w = g === "waiting" ? (s.ask === "approval" ? "! " : "? ") + askWord(s) : {ready: "✓ Ready", working: "◌ Working", stale: "Left behind"}[g];
+  return w ? `<span class="st ${g}${s.ask === "approval" ? " appr" : ""}">${w}</span>` : ""; };
+// the question, not the tail: last paragraph with a "?", else the last paragraph
+const askPara = t => { const ps = (t || "").split(/\n\s*\n/).map(x => x.trim()).filter(Boolean); const i = ps.findLastIndex(x => x.includes("?"));
+  return ps[i < 0 ? ps.length - 1 : i] || ""; };
+// ponytail: light markdown only (**bold**, `code`, 1./- lists, [text](url) → text, # → bold); everything else escaped
+const mdInline = s => s.split(/(`[^`\n]+`)/).map((x, i) => i % 2 ? `<code>${esc(x.slice(1, -1))}</code>`
+  : esc(x).replace(/\[([^\]]+)\]\([^)\s]*\)/g, "$1").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*\*|(^|\s)\*(?=\S)|(?<=\S)\*(?=\s|$|[.,;:!?])/g, "$1")).join("");
+const md = t => (t || "").trim().split(/\n\s*\n/).map(p => `<div>${p.split("\n").filter(l => !/^\s*```/.test(l)).map(l => {
+  const m = l.match(/^\s*(\d+[.)]|[-*•])\s+(.*)$/), h = l.match(/^\s*#{1,6}\s+(.*)$/);
+  return m ? `<div class="li"><span class="ln">${/\d/.test(m[1]) ? esc(m[1]) : "•"}</span><span>${mdInline(m[2])}</span></div>`
+    : `<p>${h ? `<b>${mdInline(h[1])}</b>` : mdInline(l)}</p>`; }).join("")}</div>`).join("");
+const fullMsg = new Set(), sentAt = {};  // per chat: "show full message" open; when you last sent from the card
+function claudeCard(s) {
+  const g = s.group, id = esc(s.id), n = digitRows().indexOf(s) + 1, open = openCard === s.id, appr = g === "waiting" && s.ask === "approval";
+  const full = (s.lastFull || s.lastSaid || "").trim(), q = askPara(full);
+  const line2 = g === "waiting" ? `<span class="sub">${esc(appr && s.doing ? s.doing : askQ(full))}</span>`
+    : g === "working" ? `<span class="sub mono">${esc(doingLine(s) || "Working…")}</span>`
+    : s.lastSaid ? `<span class="sub">${esc(s.lastSaid.slice(0, 80))}</span>` : "";
+  const quick = appr ? `<div class="qlinks"><button class="btn secondary" data-open="${id}" data-log="chat.approve" title="Approvals can't be granted from Orbit">Open to approve ↗</button></div>`
+    : g === "waiting" ? `<div class="qlinks"><button class="btn secondary" data-quick="Yes, go ahead" data-rid="${id}" data-log="chat.quick.yes" title="Puts it in the field; Enter sends">Yes, go ahead</button><button class="btn secondary" data-quick="No, stop" data-rid="${id}" data-log="chat.quick.no" title="Puts it in the field; Enter sends">No, stop</button></div>` : "";
+  // peer = a note over the session's own socket; otherwise Enter copies the text and opens the chat
+  const reply = appr ? "" : `<div class="creply"><textarea data-reply="${id}" data-log="chat.reply.send" rows="1" aria-label="Reply to ${esc(s.title)}" placeholder="Reply…">${esc(drafts[s.id] || "")}</textarea><span class="ent" aria-hidden="true">⏎</span></div>
+    ${hintFor === s.id ? `<div class="chint">${s.peer ? "Arrives as a note from Orbit" : "Enter copies it and opens the chat"}</div>` : ""}
+    ${sentAt[s.id] && !s.sentNote ? `<div class="chint">Sent</div>` : ""}`;
+  return `<div class="ccard ${g}${open ? " open" : ""}" data-cid="${id}"><div class="row click crow" data-card="${id}" data-sid="${id}" data-log="chat.expand" tabindex="-1" role="button" aria-expanded="${open}">
+      <span class="badge">${n && n < 10 ? n : ""}</span><span class="t">${esc(s.title)}${line2}</span>
+      ${s.projectName && s.project !== lensOn() ? `<button class="tag" data-proj="${esc(s.project)}" data-log="chat.project">${esc(s.projectName)}</button>` : ""}${stBadge(s)}<span class="meta">${rel(s.last)}</span>
+      <span class="acts"><button class="mini" data-cmenu="${id}" data-log="chat.menu" aria-label="More" title="More">⋯</button><button class="mini" data-open="${id}" data-log="chat.open" aria-label="Open chat" title="Open chat (⌘Enter)">↗</button></span></div>
+    <div class="cx"><div><div class="cbody${fullMsg.has(s.id) ? " full" : ""}">
+      ${g === "working" || appr ? `<div class="cdo" title="${esc(doingFull(s))}">${esc(doingFull(s))}</div>` : ""}
+      ${q ? `<div class="md cq">${md(q)}</div>` : ""}
+      ${q && q !== full ? `<div class="md cfull">${md(full)}</div><button class="more" data-fullmsg="${id}" data-log="chat.fullmsg">${fullMsg.has(s.id) ? "Show less" : "Show full message →"}</button>` : ""}
+      ${s.sentNote ? `<div class="chint">You → “${esc(s.sentNote.text)}” · sent ${ago(s.sentNote.at)} ago</div>` : ""}
+      ${reply}${quick}</div></div></div></div>`;
+}
+// ⋯ on a running card: clear lives here now, next to Add to project
+function chatMenu(id, anchor) {
+  const s = S.sessions.find(x => x.id === id); if (!s) return;
+  menuFor = "s:" + id;
+  const r = anchor.getBoundingClientRect();
+  $("#menu-root").innerHTML = `<div class="menu" role="menu" style="top:${Math.max(8, Math.min(r.bottom + 4, innerHeight - 120))}px;left:${Math.max(8, Math.min(r.right - 200, innerWidth - 212))}px">
+    ${s.group === "waiting" || s.group === "ready" ? `<button data-clear="${esc(id)}" data-log="menu.clear" title="Not waiting on me">Clear</button>` : ""}
+    <button data-assign="${esc(id)}" data-log="menu.assign">Add to project…</button></div>`;
+}
+const doingFull = s => (s.doing || "") + (s.step ? ` · step ${s.step.n} of ${s.step.of}: ${s.step.text}` : "");
+const cardSec = (k, xs) => xs.length ? `<div class="list" data-sec="${k}">${xs.map(claudeCard).join("")}</div>` : "";
+// accordion: flip classes on the live DOM (no re-render) so the height transition runs
+function setOpen(id, focus) {
+  openCard = id; try { id ? localStorage.setItem("openCard", id) : localStorage.removeItem("openCard"); } catch {}
+  document.querySelectorAll("#view .ccard").forEach(c => { const o = c.dataset.cid === id; c.classList.toggle("open", o); c.firstElementChild.setAttribute("aria-expanded", o); });
+  if (focus && id) $(`#view [data-reply="${CSS.escape(id)}"]`)?.focus({preventScroll: true});
+}
+async function openChat(id) { closeMenu(); const r = await act("/api/open-session", {id}, MINI ? null : "Opening in Claude…"); if (r && MINI) closePop("stay"); }
+async function sendReply(id, el = $(`#view [data-reply="${CSS.escape(id)}"]`)) {
+  const text = (el?.value || "").trim();
+  if (!el || !text) return;
+  el.disabled = true;
+  try {
+    const r = await api("/api/session-send", {id, text});
+    delete drafts[id]; el.value = ""; sentAt[id] = Date.now(); toast(r.note);
+    el.disabled = false; el.blur(); await refresh();
+  } catch (e) { el.disabled = false; toast(e.message, true); }
+}
+// Next: due first (overdue first), then the order you put them in
+const nextSorted = l => [...l.next].sort((a, b) => (a.due || "9999") < (b.due || "9999") ? -1 : (a.due || "9999") > (b.due || "9999") ? 1 : 0);
+// the add box: one line ≤140 → instant task in Next; longer / multi-line → Claude sorts it
+const addBox = ph => `<div class="addbox"><textarea id="add-in" data-log="add.submit" rows="1" placeholder="${ph}" aria-label="Add a task" autocomplete="off"></textarea><kbd>/</kbd></div>`;
+function ctxProject(text) {  // never guessed: selection / open drawer, else a project named in the text, else none
+  const sel = typeof selected === "function" ? selected() : null;
+  if (sel?.dataset.sid) { const s = S.sessions.find(x => x.id === sel.dataset.sid); if (s?.project) return s.project; }
+  if (openProject) return openProject;
+  if (lensOn()) return lens;
+  const low = " " + text.toLowerCase() + " ";
+  const p = [...S.projects].sort((a, b) => b.name.length - a.name.length).find(p => p.name.length > 2 && low.includes(" " + p.name.toLowerCase() + " "));
+  return p ? p.path : null;
+}
+async function addTask(text, stay) {
+  text = text.trim(); if (!text) return;
+  const project = ctxProject(text);
+  if (text.includes("\n") || text.length > 140) {
+    toast("Claude is sorting…");
+    if (MINI && !stay) closePop("restore");
+    try { const r = await api("/api/dump", {text, project}); log("add"); const m = `Added ${r.added} task${r.added === 1 ? "" : "s"}`;
+      if (MINI && !stay) pendingToast = m; else toast(m); refresh(); }
+    catch (e) { if (MINI && !stay) pendingToast = e.message; else toast(e.message, true); }
+    return;
+  }
+  const r = await act("/api/task", {title: text, lane: "next", project}, "Added to Next");
+  if (r && MINI && !stay) closePop("restore");
+}
+// chip line: Slack · Verify · Left behind, only counts > 0; one list open at a time
+// Claude Code missing / CLI missing: say so plainly instead of an empty, silent page
+const envLine = () => !S.claude?.found ? `<div class="env-line">Claude Code not found on this Mac. Install Claude Code and start a chat: Orbit picks it up on its own. Want a tour first? Run <code>python3 server.py --demo</code>.</div>`
+  : !S.claude.cli ? `<div class="env-line">The <code>claude</code> CLI isn't on your PATH: tasks keep the titles you type, and plan my day / Brief me are off.</div>` : "";
+let zeroAt = 0;
+function chips() {
+  const c = {slack: S.settings?.slack ? S.review.suggest.length : 0, verify: S.review.verify.filter(v => v.status === "open").length, stale: groups().stale.length};
+  const names = {slack: "Slack", verify: "Verify", stale: "Left behind"};
+  if (openChip && !c[openChip]) {  // last item cleared: ✓ inbox zero for 1.5s, then the line collapses
+    if (!zeroAt) { zeroAt = Date.now(); setTimeout(() => { openChip = null; zeroAt = 0; try { localStorage.removeItem("chip"); } catch {} render(); }, 1500); }
+    return `<div class="chipline"><span class="st ok">✓ Inbox zero</span></div>`;
+  }
+  const on = Object.keys(c).filter(k => c[k]);
+  if (!on.length) return "";
+  return `<div class="chipline">${on.map(k => `<button class="chip" data-chip="${k}" ${{slack: 'data-log="chip.slack"', verify: 'data-log="chip.verify"', stale: 'data-log="chip.stale"'}[k]} aria-pressed="${openChip === k}">${names[k]}<span class="c">${c[k]}</span></button>`).join("")}</div>
+    ${openChip && c[openChip] ? `<div class="chiplist">${chipList(openChip)}</div>` : ""}`;
+}
+function chipList(k) {
+  if (k === "stale") return groups().stale.map(claudeRow).join("");
+  if (k === "slack") return `<div class="quiet">${S.review.slackSync ? `synced ${rel(S.review.slackSync.at)} ago · ${S.review.slackSync.read} read` : "not synced yet"}</div>` + S.review.suggest.map(x => `<div class="row"><span class="t" title="${esc(x.title)}">${esc(x.title)}<span class="sub">${x.kind === "promise" ? "You promised" : "Asked by " + esc(x.who)}${x.channel ? " · #" + esc(x.channel) : ""}</span></span>
+    ${x.link ? `<a class="mini" href="${esc(x.link)}" target="_blank" rel="noopener" data-log="slack.link">↗</a>` : ""}<button class="mini" data-sg="${x.id}" data-ok="1" data-log="slack.add">add</button><button class="mini" data-sg="${x.id}" data-log="slack.dismiss">dismiss</button></div>`).join("");
+  return S.review.verify.filter(v => v.status === "open").map(vRow).join("") + `<form class="dump" id="add-verify" style="margin:8px 0"><input id="v-claim" placeholder="Number or claim" autocomplete="off">
+    <input id="v-source" placeholder="Source" autocomplete="off" style="max-width:38%"><button class="btn primary" data-log="verify.add">Add</button></form>`;
+}
+const vRow = v => `<div class="row vrow ${v.status}"><span class="vstat st ${v.status}">${v.status === "verified" ? "✓" : v.status === "wrong" ? "✕" : "?"}</span>
+  <span class="t"><b>${esc(v.claim)}</b><span class="sub">${esc(v.source || "no source yet")}${v.check ? " · 2nd check: " + esc(v.check) : ""}</span></span>
+  <span class="acts" style="display:flex">${v.status === "open" ? `<button class="mini" data-vcheck="${v.id}" data-log="verify.check">2nd check</button>
+  <button class="mini" data-vset="verified" data-id="${v.id}" data-log="verify.verified">verified</button><button class="mini" data-vset="wrong" data-id="${v.id}" data-log="verify.wrong">wrong</button>` :
+  `<button class="mini" data-vset="open" data-id="${v.id}" data-log="verify.reopen">reopen</button>`}<button class="mini" data-vdel="${v.id}" data-log="verify.delete">✕</button></span></div>`;
+const miniTask = t => taskRow(t, {mini: true});
+// Haiku rewrote a terse title in the background: fade the new text in, no toast
+let seenTitles = {};
+const swapped = t => seenTitles[t.id] && seenTitles[t.id] !== t.title ? "swap" : "";
+const MARK = `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-21 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="3.8" fill="none" stroke="#7fee64" stroke-opacity=".3" stroke-width="1.6"/><circle cx="12" cy="12" r="4.8" fill="#7fee64"/><path d="M1.5 12a10.5 3.8 0 0 0 21 0" fill="none" stroke="#7fee64" stroke-width="1.6"/><circle cx="18.1" cy="15.1" r="1.7" fill="#eaffe4"/></g></svg>`;
+
+// ---------- selection: no row selected at rest; j/k walk the one row order, Enter goes to it ----------
+const ORDER = ["waiting", "ready", "working", "now", "recent", "next", "later"];
+const selRows = () => ORDER.flatMap(k => [...document.querySelectorAll(`#view [data-sec="${k}"] > .row, #view [data-sec="${k}"] > .ccard > .row, #view [data-sec="${k}"] > .trow`)]);
+const keyOf = el => el.dataset.sid ? "s:" + el.dataset.sid : "t:" + el.dataset.tid;
+let selKey = null, selIdx = 0;
+const selected = () => selKey ? selRows().find(r => keyOf(r) === selKey) || null : null;
+function markSel() {  // survives render(); if the selected row is gone, its neighbour takes over
+  document.querySelectorAll(".row.sel").forEach(x => x.classList.remove("sel"));
+  if (!selKey) return;
+  const rs = selRows(); let i = rs.findIndex(r => keyOf(r) === selKey);
+  if (i < 0) { if (!rs.length) return selKey = null; i = Math.min(selIdx, rs.length - 1); selKey = keyOf(rs[i]); }
+  selIdx = i; (rs[i].classList.contains("trow") ? rs[i].firstElementChild : rs[i]).classList.add("sel");
+}
+function moveSel(d) {
+  const rs = selRows(); if (!rs.length) return;
+  const i = selKey ? rs.findIndex(r => keyOf(r) === selKey) : -1;
+  const j = i < 0 ? 0 : Math.max(0, Math.min(rs.length - 1, i + d));
+  document.activeElement?.closest?.("#view .row")?.blur();  // a clicked row keeps focus; Enter must follow the selection, not it
+  selKey = keyOf(rs[j]); selIdx = j; markSel(); rs[j].scrollIntoView({block: "nearest"});
+}
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------- hairline figures: one live node per figure, moved into its slot on each render, destroyed once its view is gone ----------
+const FIG = {stack: {play: true}, hub: {play: true}, rebuild: {}, plot: {}, keyboard: {}};
+let focusOn = false, focusHook = null;  // the focus screen owns the one playing figure; Home's rest underneath. focusHook: its chat strip, redrawn on each state poll
+const figPlay = () => figLive.forEach((f, k) => f.fig?.update({play: FIG[k].play === true && !focusOn && !reduced()}));
+const mountFig = (el, k, o) => el && window.HL?.[k] ? window.HL[k](el, {intensity: .4, ...o, ...(reduced() ? {play: false} : {})}) : null;
+const slot = k => `<div class="hl-slot" data-hl="${k}"></div>`;
+const figLive = new Map();
+window.figs = () => {
+  if (MINI) return;
+  document.querySelectorAll(".hl-slot").forEach(sl => {
+    const k = sl.dataset.hl; let f = figLive.get(k);
+    if (!f && window.HL?.[k]) { const el = document.createElement("div"); el.className = "hl"; el.setAttribute("aria-hidden", "true");
+      f = {el}; figLive.set(k, f); sl.replaceWith(el);
+      const o = {intensity: .4, ...FIG[k]}; if (reduced() || focusOn) o.play = false; f.fig = window.HL[k](el, o); }
+    else if (f) sl.replaceWith(f.el);
+  });
+  figLive.forEach((f, k) => { if (!f.el.isConnected) { f.fig?.destroy(); figLive.delete(k); } });
+};
+
+// ---------- token odometer: changed digits roll up; glows once the day today passes yesterday ----------
+let odoPrev = null;
+const digits = str => [...str].map(c => `<span>${esc(c)}</span>`).join("");
+const odo = n => `<span class="odo" data-n="${n}">${digits(fmtTok(n))}</span>`;
+const rollIn = (el, was) => { was = [...was].reverse();  // right to left, only the digits that changed
+  [...el.children].reverse().forEach((c, i) => { if (was[i] !== c.textContent) { c.classList.add("roll"); c.style.animationDelay = i * 40 + "ms"; } }); };
+function rollOdo() {
+  const el = $("#view .odo"); if (!el) return;
+  const n = +el.dataset.n, str = fmtTok(n), v = MINI ? "mini" : view, p = odoPrev;
+  odoPrev = {str, v, n};
+  if (!p || p.v !== v || p.str === str || reduced()) return;  // no roll on first paint, view switch, or no change
+  rollIn(el, p.str);
+  const days = S.review.tokensChart.days, y = days.at(-2).total, d = days.at(-1).day;
+  let g = null; try { g = localStorage.getItem("glow"); } catch {}
+  if (p.n <= y && n > y && g !== d) { el.classList.add("glow"); try { localStorage.setItem("glow", d); } catch {} }
+}
+
+// ---------- dropdown mark: one satellite per Waiting / Ready / Working chat (cap 10), 90s a lap while shown ----------
+// ponytail: kill rule from the spec; cut this if the popover's first paint rises >16ms
+function sats() {
+  const g = groups(), cs = [...g.waiting.map(() => "var(--amber)"), ...g.ready.map(() => "var(--green)"), ...g.working.map(() => "var(--accent)")].slice(0, 10);
+  return MARK.replace("</g></svg>", cs.map(c => `<circle class="sat" r="1.3" fill="${c}"/>`).join("") + "</g></svg>");
+}
+let satT = 0;
+function placeSats(ts) {
+  const xs = document.querySelectorAll(".mini-top .sat"), spin = reduced() ? 0 : (ts || 0) / 90000 * 2 * Math.PI;
+  xs.forEach((c, i) => { const a = spin + i / xs.length * 2 * Math.PI; c.setAttribute("cx", (12 + 10.5 * Math.cos(a)).toFixed(2)); c.setAttribute("cy", (12 + 3.8 * Math.sin(a)).toFixed(2)); });
+}
+function satLoop(ts) {
+  if (ts - satT > 100) { satT = ts; placeSats(ts); }  // ~10 fps is plenty for a 90s lap
+  if (MINI && !document.hidden && !reduced()) requestAnimationFrame(satLoop);
+}
+document.addEventListener("visibilitychange", () => {
+  document.body.classList.toggle("paused", document.hidden);  // breathing dots and satellites rest while hidden
+  if (!document.hidden && MINI) requestAnimationFrame(satLoop);
+});
+
+// ---------- done tick (≤350ms), then the named Undo toast ----------
+function doneTick(id) {
+  const row = document.querySelector(`#view .trow[data-tid="${id}"]`);
+  if (!row || reduced()) return taskAct(id, {lane: "done"}, "Done");
+  row.classList.add("ticking");
+  row.querySelector(".check").innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 8.5l2.3 2.3L11.5 6" pathLength="1"/></svg>`;
+  setTimeout(() => { row.style.height = row.offsetHeight + "px"; void row.offsetHeight; row.classList.add("going"); }, 120);
+  setTimeout(() => taskAct(id, {lane: "done"}, "Done"), 320);
+}
+
+// ---------- ? sheet: the whole key list ----------
+function sheet() {
+  const keys = [["⌃⌥Space", "Summon / dismiss the dropdown from anywhere"], ["1–9", "Open that chat (badged rows)"],
+    ["/", "Add a task. Enter adds (and closes the dropdown), ⇧Enter adds and stays"], ["Esc", "Back out: menu → row → selection → add box → drawer → dropdown"],
+    ["j / k + Enter", "Move the selection, then go to it"], ["F", "Focus: pick tasks, then a timer for each"], ["⌘Z", "Undo the last action (while its toast shows)"], ["?", "This sheet"]];
+  $("#pal-root").innerHTML = `<div class="pal-bg" id="pal-bg"><div class="pal sheet" role="dialog" aria-label="Keys">${slot("keyboard")}${keys.map(([k, d]) =>
+    `<div class="it"><span class="k">${k}</span>${d}</div>`).join("")}<div class="quiet">⌘K jumps anywhere.</div></div></div>`;
+  $("#pal-bg").onclick = () => $("#pal-root").innerHTML = "";
+}
+
+// ---------- views ----------
+const MINI = new URLSearchParams(location.search).has("mini");
+if (MINI) document.body.classList.add("widget");
+
+const V = {
+  mini() {  // header → chips → Waiting → Ready → Working → add box → Now → Recent → Next
+    const tok = S.review.tokensChart.days.at(-1).total;
+    const hdr = `<div class="hdr mini-top">${sats()}<span class="nm">Orbit</span>${S.demo ? `<span class="demo-tag" style="margin-left:0">demo</span>` : ""}<span class="tok">${odo(tok)} today</span><span class="k">⌃⌥␣</span><span class="sp"></span>
+      <a class="mini" href="/" target="_blank" data-log="dropdown.window" title="Open Orbit">↗</a></div>`;
+    const g = groups(), l = byLane(S.tasks), nx = nextSorted(l);
+    const box = addBox("/ Add a task…");
+    if (!S.sessions.length && !openTasks().length) return hdr + envLine() + `<div class="quiet">Nothing needs you. Claude's on it.</div>` + box;
+    const rec = recentAll ? g.recent : g.recent.slice(0, 5);
+    return hdr + envLine() + chips() + claudeSec("Waiting", g.waiting) + claudeSec("Ready", g.ready) + claudeSec("Working", g.working) + box
+      + `<div class="sec">Now <span class="c">${l.now.length}/3</span></div>`
+      + (l.now.length ? `<div class="list" data-sec="now">${l.now.map(miniTask).join("")}</div>` : `<div class="quiet">Now is empty. Pick one from Next ↓</div>`)
+      + (g.recent.length ? `<div class="sec">Recent ${g.recent.length > 5 ? `<button class="more x" data-recent data-log="recent.more">${recentAll ? "less" : "+" + (g.recent.length - 5)}</button>` : ""}</div><div class="list" data-sec="recent">${rec.map(claudeRow).join("")}</div>` : "")
+      + (nx.length ? `<div class="sec">Up next <span class="c">${nx.length}</span></div><div class="list" data-sec="next">${nx.slice(0, 5).map(miniTask).join("")}</div>
+        ${nx.length > 5 ? `<a class="more" href="/?v=board" target="_blank" data-log="dropdown.board">+${nx.length - 5} more</a>` : ""}` : "")
+      + `<a class="more" href="/?focus" target="_blank" data-log="dropdown.focus">Focus →</a>`;
+  },
+  home() {  // Tasks | Claude; under 900px one stacked column in the dropdown's order. Under a lens: that project only, with its header
+    const P = lensP(), l = byLane(P ? S.tasks.filter(t => t.project === P.path) : S.tasks), g = groups(), nx = nextSorted(l), note = S.review.dayNote;
+    const d = new Date().toLocaleDateString(undefined, {weekday: "long", day: "numeric", month: "short"});
+    const tok = S.review.tokensChart.days.at(-1).total;
+    const rec = g.recent.slice(0, recentAll ? 30 : 12), run = g.waiting.length + g.ready.length + g.working.length;
+    const now = `<div class="sec">Now <span class="c">${l.now.length}/3</span><button class="more x" id="plan-day" data-log="planday">${note ? "re-plan" : "plan my day"}</button><button class="btn primary fbtn" data-fpick data-log="focus.open">Focus</button></div>
+      ${note && !P ? `<div class="plan">${esc(note.text)}</div>` : ""}
+      ${l.now.length ? `<div class="list" data-sec="now">${l.now.map(t => taskRow(t)).join("")}</div>` : `<div class="nowempty">${slot("stack")}<div class="quiet">Now is empty. Pick one from Next ↓</div></div>`}`;
+    const cap = P ? 1e9 : 5;  // a lens shows all of its Next; All keeps 5 and sends the rest to Board
+    const next = `<div class="sec" title="Due date first (overdue on top), then the order you set">Up next <span class="c">${nx.length}</span></div>
+      ${nx.length ? `<div class="list" data-sec="next">${nx.slice(0, cap).map(t => taskRow(t)).join("")}</div>${nx.length > cap ? `<button class="more" data-v="board" data-log="next.more">+${nx.length - cap} more → Board</button>` : ""}` : `<div class="quiet">Press / and type. It lands here.</div>`}`
+      + (P && l.later.length ? `<button class="more later" data-later data-log="lens.later" aria-expanded="${laterOpen}">Later ${l.later.length}${laterOpen ? "" : " →"}</button>${laterOpen ? `<div class="list" data-sec="later">${l.later.map(t => taskRow(t)).join("")}</div>` : ""}` : "");
+    const recent = g.recent.length ? `<div class="sec${run ? " sep" : ""}" data-region="recent">Recent <span class="c">${g.recent.length}</span>${g.recent.length > 12 ? `<button class="more x" data-recent data-log="recent.more">${recentAll ? "show less" : "show more"}</button>` : ""}</div><div class="list" data-sec="recent" data-region="recent">${rec.map(claudeRow).join("")}</div>` : "";
+    const shown = new Set(digitRows().slice(0, runAll ? 1e9 : 8)), cut = xs => xs.filter(s => shown.has(s));  // 8 rows, then +N more
+    const claude = run ? `<div class="sec">Running <span class="c">${run}${g.waiting.length ? ` · ${g.waiting.length} need${g.waiting.length === 1 ? "s" : ""} you` : ""}</span></div>`
+      + cardSec("waiting", cut(g.waiting)) + cardSec("ready", cut(g.ready)) + cardSec("working", cut(g.working))
+      + (run > 8 ? `<button class="more" data-runmore data-log="chat.more">${runAll ? "show less" : `+${run - 8} more`}</button>` : "")
+      : P ? (recent ? "" : `<div class="sec">Chats</div><div class="quiet">No chats in this project yet.</div>`)
+      : `<div class="sec">Running</div><div class="idle">${slot("hub")}<div class="quiet">Nothing running. Claude's idle.</div></div>`;
+    const top = `${down ? `<div class="down-line">Orbit's server isn't responding. Showing the last state.</div>` : ""}${envLine()}
+      <div class="htop eyebrow">${esc(d)} · <button data-v="review" data-log="tokens.open" title="Tokens: open Review">${odo(tok)} tokens today</button></div>`;
+    const box = P ? addBox(`/ Add a task to ${esc(P.name)}…`) : null;
+    if (P && !l.now.length && !l.next.length && !l.later.length && !S.sessions.some(s => s.project === P.path))
+      return top + lensHead(P) + box + `<div class="idle">${slot("hub")}<div class="quiet">Nothing here yet. Add a task or start a Claude chat in this folder.</div></div>`;
+    const head = P ? lensHead(P) : "", chipRow = P ? "" : chips();
+    if (innerWidth < 1100) return top + head + chipRow + `<div class="claude" data-region="chats">${claude}</div>` + (box || addBox("/ Add a task…")) + `<div data-region="tasks">${now}</div>` + `<div class="claude">${recent}</div>` + `<div data-region="tasks">${next}</div>`;
+    return top + head + (box || addBox("/ Add a task… (long or multi-line → Claude sorts it)")) + chipRow
+      + `<div class="home"><div class="hcol" data-region="tasks">${now}${next}</div>
+        <div class="hcol claude" data-region="chats">${claude + recent}</div></div>`;
+  },
+  projects() {
+    const moving = S.projects.filter(p => p.status === "active" || p.status === "waiting").length;
+    return `<div class="headrow"><div><div class="eyebrow">Projects</div><h1>${S.projects.length} projects. <em>${moving} moving.</em></h1></div>${slot("rebuild")}</div>
+      <form class="dump" id="add-project"><input id="add-project-in" placeholder="Add a project: folder path (~/code/my-app) or just a name" autocomplete="off">
+      <button class="btn primary" data-log="project.add">Add</button></form>
+      <div class="grid2">${S.projects.map(p => {
+        const ts = openTasks().filter(t => t.project === p.path).slice(0, 3);
+        const total = p.openTasks + p.doneTasks, pct = total ? Math.round(p.doneTasks / total * 100) : 0;
+        return `<div class="card" data-proj="${esc(p.path)}" data-log="project.card" role="button" tabindex="0">
+          <div class="top"><span class="name">${esc(p.name)}</span><span class="status"><span class="st ${p.status}">${p.status === "waiting" ? "Waiting on you" : p.status[0].toUpperCase() + p.status.slice(1)}</span>
+          <button class="mini hide-btn" data-hide="${esc(p.path)}" data-log="project.hide" title="Hide this project">hide</button></span></div>
+          <div class="goal ${p.goal ? "" : "unset"}">${esc(p.goal || "No goal yet. Click to set one.")}</div>
+          ${total ? `<div class="bar" title="${pct}% of tasks done"><i style="width:${pct}%"></i></div>` : ""}
+          ${ts.length ? `<ul>${ts.map(t => `<li><span>${esc(t.title)}</span></li>`).join("")}</ul>` : ""}
+          <div class="foot">${p.dirty ? `<span class="warn">${p.dirty} uncommitted</span>` : ""}<span>${p.docs.length} docs</span>
+          <span>${p.live ? p.live + " live" : p.sessions + " sessions"}</span><span>${rel(p.last)} ago</span></div></div>`;
+      }).join("")}</div>
+      ${S.hidden.length ? `<section><h2>Hidden <span class="c">${S.hidden.length}</span></h2><div class="chips" style="margin:0">${S.hidden.map(h =>
+        `<button class="chip" data-unhide="${esc(h.path)}" data-log="project.unhide" title="Show again">${esc(h.name)} ↺</button>`).join("")}</div></section>` : ""}`;
+  },
+  review() {
+    const R = S.review, wk = R.week, max = Math.max(1, ...wk.map(d => Math.max(d.done, d.added)));
+    const done = wk.reduce((a, d) => a + d.done, 0), added = wk.reduce((a, d) => a + d.added, 0);
+    const tmax = Math.max(1, ...R.tokens.map(t => t[1])), fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : n;
+    const vq = R.verify, open = vq.filter(v => v.status === "open").length;
+    return `<div class="eyebrow">Review · last 7 days</div><h1>${done} closed, ${added} opened. <em>${done >= added ? "Gaining ground." : "Piling up."}</em></h1>
+      ${tokenChart(R.tokensChart)}
+      <section><h2>Closed vs opened</h2><div class="week">${wk.map(d => `<div class="day" title="${d.day}: ${d.done} closed, ${d.added} opened">
+        <div class="bars"><i class="b-add" style="height:${d.added / max * 100}%"></i><i class="b-done" style="height:${d.done / max * 100}%"></i></div>
+        <span>${new Date(d.day + "T12:00").toLocaleDateString(undefined, {weekday: "narrow"})}</span></div>`).join("")}</div>
+        <div class="legend"><span><i class="b-done"></i>closed</span><span><i class="b-add"></i>opened</span></div></section>
+      <section><h2>Verify before sharing <span class="c">${open} open</span></h2>
+        <form class="dump" id="add-verify" style="margin-bottom:12px"><input id="v-claim" placeholder="Number or claim, e.g. signup conversion = 4.2%" autocomplete="off">
+        <input id="v-source" placeholder="Source (query, sheet, dashboard)" autocomplete="off" style="max-width:38%"><button class="btn primary" data-log="verify.add">Add</button></form>
+        ${vq.length ? `<div class="list">${vq.map(vRow).join("")}</div>`
+          : `<div class="empty">Nothing to verify. Add any number before it goes to your team or a channel.</div>`}</section>
+      <section><h2>Claude tokens by project <span class="note">in + out + cache writes, excludes cache reads</span></h2>
+        ${R.tokens.length ? `<div class="list">${R.tokens.map(([n, v]) => `<div class="row"><span class="t">${esc(n)}</span>
+          <span class="tbar"><i style="width:${v / tmax * 100}%"></i></span><span class="meta">${fmt(v)}</span></div>`).join("")}</div>` : `<div class="empty">No usage this week.</div>`}</section>
+      <section><h2>Settings</h2><div class="list"><div class="row"><span class="t">Slack → tasks <span class="meta">${S.settings?.slack ? "on" : "off"}</span></span>
+        <button class="mini" data-slackset="${S.settings?.slack ? 0 : 1}" data-log="settings.slack">${S.settings?.slack ? "turn off" : "turn on"}</button></div></div>
+        <div class="quiet">Off by default. When on, Orbit accepts Slack messages that a Claude routine you set up (with the Slack connector) posts to <code>/api/slack-ingest</code>; Haiku keeps only asks aimed at you and promises you made. Orbit itself never reads Slack.</div></section>
+      ${usagePanel()}`;
+  },
+  board() {  // every task (or the lens project's): Now / Next / Later, Snoozed, Done; drag between columns
+    const P = lensP(), ts = S.tasks.filter(t => (filter === "all" || t.area === filter) && (!P || t.project === P.path));
+    const l = byLane(ts);
+    const col = (k, title, sub) => `<div class="col" data-lane="${k}" data-sec="${k}" data-region="tasks"><h2>${title} <span class="c">${sub}</span></h2>
+      ${l[k].map(t => taskRow(t, {board: true})).join("") || `<div class="quiet">Nothing here.</div>`}</div>`;
+    const chip = (k, n) => `<button class="chip" data-filter="${k}" data-log="board.filter" aria-pressed="${filter === k}">${n}</button>`;
+    const sn = ts.filter(snoozed), done = ts.filter(t => t.lane === "done").sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 20);
+    return `<div class="eyebrow">Board${P ? " · " + esc(P.name) : ""}</div>${addBox(P ? `/ Add a task to ${esc(P.name)}…` : "/ Add a task… lands in Next")}
+      <div class="chips" style="margin:10px 0 14px">${chip("all", "All")}${chip("work", "Work")}${chip("skills", "Skills")}${chip("life", "Life")}</div>
+      <div class="cols">${col("now", "Now", l.now.length + " / 3")}${col("next", "Next", l.next.length)}${col("later", "Later", l.later.length)}</div>
+      ${sn.length ? `<section><h2>Snoozed <span class="c">${sn.length}</span></h2><div class="list">${sn.map(t =>
+        `<div class="row" style="opacity:.6"><span class="t">${esc(t.title)}</span><span class="meta">back ${new Date(t.snoozeUntil).toLocaleDateString(undefined, {weekday: "short"})}</span><button class="mini" data-wake="${t.id}" data-log="task.wake">wake</button></div>`).join("")}</div></section>` : ""}
+      ${done.length ? `<section><h2>Done <span class="c">${done.length}</span></h2><div class="list">${done.map(t =>
+        `<div class="row" style="opacity:.5"><span class="t">${esc(t.title)}</span><button class="mini" data-move="next" data-id="${t.id}" data-log="task.undone">undo</button></div>`).join("")}</div></section>` : ""}`;
+  },
+};
+
+const lensP = () => lensOn() && S.projects.find(p => p.path === lens) || null;
+// a project's state dot: amber = a chat waits on you, green = something running / ready, none otherwise
+const pState = k => { const ss = S.sessions.filter(s => s.project === k);
+  return ss.some(s => s.group === "waiting") ? "wait" : ss.some(s => s.group === "ready" || s.group === "working") ? "run" : ""; };
+function lensHead(p) {
+  const st = pState(p.path), ss = S.sessions.filter(s => s.project === p.path), n = ss.length;
+  const word = st === "wait" ? "waiting on you" : ss.some(s => s.group === "working") ? "running" : st ? "ready" : "";
+  const meta = [p.dirty ? `<span class="amber">${p.dirty} uncommitted</span>` : "", p.docs.length + " doc" + (p.docs.length === 1 ? "" : "s"),
+    n + " chat" + (n === 1 ? "" : "s"), "last active " + rel(p.last)].filter(Boolean).join(" · ");
+  return `<div class="lhead"><h1><span>${esc(p.name)}</span>${word ? `<span class="lstate"><i class="dot ${st}"></i>${word}</span>` : ""}</h1>
+    ${goalEdit ? `<input id="lgoal-in" class="lgoal-in" value="${esc(p.goal)}" placeholder="Set a goal…" aria-label="Goal" autocomplete="off">`
+      : `<button class="lgoal${p.goal ? "" : " unset"}" data-lgoal data-log="lens.goal" title="Click to edit">${esc(p.goal || "Set a goal…")}</button>`}
+    <div class="lmeta"><span class="meta">${meta}</span><button class="btn secondary" data-lbrief data-log="project.brief">Brief me</button><button class="btn ghost" data-details data-log="project.details">Details →</button></div>
+    ${briefs[p.path] ? `<div class="lbrief">${esc(briefs[p.path])}<button class="mini" data-briefx data-log="project.briefx" aria-label="Dismiss brief">✕</button></div>` : ""}</div>`;
+}
+function saveGoal() {
+  const el = $("#lgoal-in"), p = lensP(); if (!el || !p) return;
+  const v = el.value.trim(); goalEdit = false;
+  if (v === (p.goal || "")) return render();
+  p.goal = v; render(); act("/api/goal", {path: p.path, goal: v}, "Goal saved");
+}
+// rail: All, then projects by last activity (max 7, ··· N more expands in place); the lens row sits on --raised
+// each row: phase glyph (moon phase = freshness, colour = chat state) · name · 7-day Claude-token sparkline · open count
+const SPK = "▁▂▃▄▅▆▇", PHASE = ["●", "◐", "◐", "◑", "◑", "◑", "◑"];
+const daysAgo = ms => { const a = new Date(ms), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); return Math.round((b - a) / 864e5); };
+const phase = ms => ms ? PHASE[daysAgo(ms)] || "○" : "○";  // today ● · last 3 days ◐ · this week ◑ · older ○
+const spark = v => { const m = Math.max(...v); return v.map((n, i) => `<i${i === 6 && n ? ' class="t"' : ""} style="--i:${i}">${SPK[n ? Math.max(1, Math.round(n / m * 6)) : 0]}</i>`).join(""); };
+let sparkDraw = null;  // the lens just picked: its sparkline draws in once, on the next render only
+function railList() {
+  const ps = S.projects, cut = railAll ? ps : ps.slice(0, 7);
+  if (!railAll && lens && !cut.some(p => p.path === lens)) { const p = ps.find(p => p.path === lens); if (p) cut.push(p); }
+  const row = (k, name, inner = "", ph = "◌", st = "") => `<button class="nav lens" data-lens="${esc(k)}" ${k ? 'data-log="lens.project"' : 'data-log="lens.all"'}${(lens || "") === k ? ' aria-current="true"' : ""} title="${esc(name)}"><i class="ph ${st}" aria-hidden="true">${ph}</i><span class="nm">${esc(name)}</span>${inner}</button>`;
+  const draw = sparkDraw; sparkDraw = null;
+  return row("", "All") + cut.map(p => { const n = openTasks().filter(t => t.project === p.path).length;
+      return row(p.path, p.name, `<span class="sp${draw === p.path ? " draw" : ""}" role="img" title="last 7 days of Claude activity" aria-label="last 7 days of Claude activity">${spark(p.spark || [0, 0, 0, 0, 0, 0, 0])}</span><span class="n">${n || ""}</span>`, phase(p.last), pState(p.path)); }).join("")
+    + (ps.length > cut.length ? `<button class="nav lens quiet" data-railmore data-log="lens.more">··· ${ps.length - cut.length} more</button>` : "")
+    + (railAll || ps.length <= 7 ? `${railAll ? `<button class="nav lens quiet" data-railmore data-log="lens.more">··· show less</button>` : ""}<button class="nav lens quiet" data-v="projects" data-log="nav.projects">Manage projects →</button>` : "");
+}
+function pickLens(k) {  // Board keeps the lens on Board; everywhere else goes Home
+  if (k && k !== lens) sparkDraw = k;
+  setLens(k); openProject = null;
+  if (view !== "board" && view !== "home") { view = "home"; try { localStorage.setItem("view", view); } catch {} }
+  render();
+}
+function drawer() {
+  const p = S && S.projects.find(p => p.path === openProject), el = $("#drawer");
+  $("#scrim").hidden = !p;
+  if (!p) { el.classList.remove("open"); return; }
+  const ts = openTasks().filter(t => t.project === p.path), ss = S.sessions.filter(s => s.project === p.path);
+  const sg = k => ss.filter(s => s.group === k);
+  el.innerHTML = `<button class="close" id="close" data-log="drawer.close" aria-label="Close">✕</button>
+    <div class="eyebrow">Project</div><h3>${esc(p.name)}</h3>
+    <div class="path">${p.group ? "Claude sidebar group" + (p.folder ? " · " + esc(p.folder) : " · no folder on this Mac") : p.folder ? esc(p.folder) : "Added by hand · no folder on this Mac"}${p.branch ? " · " + esc(p.branch) : ""}${p.dirty ? ` · <span class="warn">${p.dirty} uncommitted</span>` : ""}</div>
+    <textarea class="goal-in" id="goal" rows="1" placeholder="Goal, e.g. Launch the beta to 500 users by 30 Nov">${esc(p.goal)}</textarea>
+    <section><div class="btns"><button class="btn primary" id="brief" data-log="drawer.brief">Brief me</button><button class="btn secondary" id="hide-project" data-log="drawer.hide">Hide project</button></div>
+      ${briefs[p.path] ? `<div class="brief">${esc(briefs[p.path])}</div>` : ""}</section>
+    ${ss.length ? `<section>${claudeSec("Waiting", sg("waiting")) + claudeSec("Ready", sg("ready")) + claudeSec("Working", sg("working")) + claudeSec("Recent", sg("recent").slice(0, 5)) + claudeSec("Left behind", sg("stale"))}</section>` : ""}
+    <section><h2>Open tasks <span class="c">${ts.length}</span></h2>
+      <div class="list">${ts.map(t => taskRow(t)).join("") || `<div class="quiet">Press / to add one here.</div>`}</div></section>
+    <section><h2>Docs <span class="c">${p.docs.length}</span></h2><div class="list">${p.docs.map(d =>
+      `<div class="row click" data-doc="${esc(d.path)}" data-log="drawer.doc" role="button" tabindex="0"><span class="t">${esc(d.name)}</span>
+      <span class="acts"><button class="mini" data-doctasks="${esc(d.path)}" data-log="drawer.doctasks" title="Claude turns this doc's open items into tasks">→ tasks</button></span><span class="meta">${rel(d.mtime)}</span></div>`).join("") || `<div class="empty">No docs found in this folder.</div>`}</div></section>`;
+  el.classList.add("open");
+  const g = $("#goal"); g.style.height = "auto"; g.style.height = g.scrollHeight + "px";
+}
+
+function render() {
+  if (MINI && (down || !S)) return $("#view").innerHTML = `<div class="hdr mini-top">${MARK}<span class="nm">Orbit</span><span class="k">${down ? "" : "Starting Orbit…"}</span></div>`
+    + (down ? `<div class="quiet">Orbit's server isn't running. Right-click the icon → Reload.</div>` : "");
+  if (!S) return $("#view").innerHTML = MINI ? "" : `<div class="home"><div class="hcol"><div class="sec">Now</div><div class="sec">Next</div></div><div class="hcol"><div class="sec">Claude</div></div></div>`;
+  if (!V[view]) view = "home";
+  if (lens && !S.projects.some(p => p.path === lens)) setLens(null);  // hidden or gone: back to All
+  const box = $("#add-in"), keep = box && {v: box.value, f: document.activeElement === box};
+  const ra = document.activeElement?.dataset?.reply, rpos = ra && document.activeElement.selectionStart;
+  const wait = S.sessions.filter(s => s.group === "waiting").length;
+  $("#demo-tag").hidden = !S.demo;
+  $("#n-home").textContent = wait ? wait + (wait === 1 ? " needs" : " need") + " you" : ""; $("#n-home").className = "n" + (wait ? " alert" : "");
+  if (!MINI) { const pl = $("#plist"), y = pl.scrollTop; pl.innerHTML = railList(); pl.scrollTop = y; $("#n-proj").textContent = S.projects.length; planetRender(); }
+  $("#n-board").textContent = openTasks().length;
+  const vo = S.review.verify.filter(v => v.status === "open").length;
+  $("#n-review").textContent = vo ? vo + " to verify" : ""; 
+  document.querySelectorAll(".rail > .nav").forEach(n => n.dataset.v === view ? n.setAttribute("aria-current", "page") : n.removeAttribute("aria-current"));
+  $("#view").innerHTML = V[MINI ? "mini" : view]();
+  if (goalEdit) $("#lgoal-in")?.focus();
+  if (keep && $("#add-in")) { $("#add-in").value = keep.v; if (keep.f) $("#add-in").focus(); }
+  const rb = ra && $(`#view [data-reply="${CSS.escape(ra)}"]`); if (rb) { rb.focus(); rb.setSelectionRange(rpos, rpos); }
+  document.querySelectorAll("#view [data-reply]").forEach(grow);
+  S.tasks.forEach(t => seenTitles[t.id] = t.title);
+  markSel(); rollOdo(); figs(); if (MINI) placeSats(performance.now());
+  drawer(); viewMark();
+}
+
+// ---------- rail planet: Orbit drawn in text on a canvas, 60 × 28 cells. Sphere, ring and star cells are computed once; a frame only re-lights and turns the surface, moves the moons and comets, twinkles a star ----------
+const PL = (() => {
+  const W = 60, H = 28, CW = 188 / W, CH = 4.4, PX = W * CW, PY = H * CH, cx = PX / 2, cy = PY / 2, R = 40;  // css px; cells 3.13 × 4.4, so the sphere is round in px (≈ 26 × 18 cells)
+  const tilt = -21 * Math.PI / 180, RAMP = " .·:-=+*#%@";  // logo's tilt; 10 shades, limb → lit centre
+  const ell = (a, rx = 92, ry = 33) => { const ex = rx * Math.cos(a), ey = ry * Math.sin(a);  // ring frame → px; sin(a) > 0 is the front half
+    return [cx + ex * Math.cos(tilt) - ey * Math.sin(tilt), cy + ex * Math.sin(tilt) + ey * Math.cos(tilt)]; };
+  const cellAt = (x, y) => x < 0 || y < 0 || x >= PX || y >= PY ? -1 : Math.floor(y / CH) * W + Math.floor(x / CW);
+  const at = i => [(i % W + .5) * CW, (Math.floor(i / W) + .5) * CH];  // cell centre, px
+  const sph = [];  // per covered cell (≥ 5 of 16 subsamples): surface normal + longitude / latitude; lit per frame because the light follows the clock
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    let cov = 0; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = (c + (i + .5) / 4) * CW - cx, y = (r + (j + .5) / 4) * CH - cy; if (x * x + y * y < R * R) cov++; }
+    if (cov < 5) continue;
+    const x = Math.max(-1, Math.min(1, ((c + .5) * CW - cx) / R)), y = Math.max(-1, Math.min(1, ((r + .5) * CH - cy) / R)), z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
+    sph.push({i: r * W + c, n: [x, y, z], edge: cov < 16 ? .5 + .5 * cov / 16 : 1, lon: Math.atan2(x, z), lat: Math.asin(y)});
+  }
+  const inS = new Set(sph.map(s => s.i)), ringOf = (rx, ry, step) => { const out = [], seen = new Set();  // a point every `step` px of arc, one per cell, drawn at its true px position so the ellipse reads continuous
+    let [px, py] = ell(0, rx, ry), d = step;
+    for (let k = 1; k <= 2880; k++) { const a = k / 1440 * Math.PI, [x, y] = ell(a, rx, ry); d += Math.hypot(x - px, y - py); px = x; py = y;
+      const i = cellAt(x, y); if (d < step || i < 0 || seen.has(i)) continue; d = 0; seen.add(i); out.push({i, x, y, front: Math.sin(a) > 0, g: "·"}); }
+    return out; };
+  const ring = ringOf(92, 33, 2.6), inR = new Set(ring.map(q => q.i));
+  const ring2 = ringOf(110, 48, 7).filter(q => !inR.has(q.i));  // 5 done: a wider, sparser, fainter outer ring
+  const shade = new Set(ring.filter(q => q.front && inS.has(q.i)).map(q => q.i + W).filter(i => inS.has(i) && !inR.has(i)));  // the ring's shadow: a dark cell under it where it crosses the disc
+  const nearRing = new Set(ring.flatMap(q => [-2, -1, 0, 1, 2].flatMap(dc => [-W, 0, W].map(dr => q.i + dc + dr))));
+  const tex = (lon, lat) => .94 + .07 * Math.sin(lat * 7 + .6) + .12 * Math.cos(lon * 2) * Math.cos(lat * 2.2) + .06 * Math.sin(lon * 5 + lat * 3);  // bands + two broad spots
+
+  // time of day: 4 phases, each holds its look inside and blends over ±1h around its start (smoothstep: never snaps). Light = yaw around the vertical (−90 left, 0 front, +90 right, 180 behind) + pitch above the horizon
+  const PH = [  // start hour · shadow / body / highlight · yaw(h) · pitch · wrap · ambient · brightness · star opacity
+    {h: 5, c: ["#86e062", "#7fee64", "#e9c46a"], yaw: () => -68, pitch: 6, wrap: .3, amb: .2, b: .95, so: .4},  // dawn: amber highlights on the green body, low left
+    {h: 8, c: ["#7fee64", "#7fee64", "#7fee64"], yaw: h => -40 + 80 * Math.min(1, Math.max(0, (h - 8) / 9)), pitch: 38, wrap: .35, amb: .3, b: 1, so: .6},  // day: as built, top-left → top-right
+    {h: 17, c: ["#7fee64", "#b8d65a", "#f0b44c"], yaw: () => 68, pitch: 6, wrap: .3, amb: .2, b: .95, so: .8},  // dusk: amber-orange highlights, green shadows, low right
+    {h: 20, c: ["#4fb8b0", "#5fd4c4", "#5fd4c4"], yaw: () => 112, pitch: 10, wrap: .22, amb: .12, b: .9, so: 1}];  // night: dim teal, lit from right/behind → thin crescent
+  const rgb = s => [1, 3, 5].map(k => parseInt(s.slice(k, k + 2), 16)), mix = (a, b, t) => a + (b - a) * t;
+  function sky(h) {
+    h = (h % 24 + 24) % 24;
+    let i = PH.findLastIndex(p => p.h <= h); if (i < 0) i = 3;  // 0–5 is still night
+    const dS = (h - PH[i].h + 24) % 24, dN = (PH[(i + 1) % 4].h - h + 24) % 24;
+    let a = PH[i], b = a, t = 0;
+    if (dS < 1) { a = PH[(i + 3) % 4]; b = PH[i]; t = (dS + 1) / 2; } else if (dN < 1) { b = PH[(i + 1) % 4]; t = (1 - dN) / 2; }
+    t = t * t * (3 - 2 * t);
+    let ya = a.yaw(h), yb = b.yaw(h); if (yb < ya) yb += 360;  // the light only moves forward: night → dawn swings round the back
+    const yaw = mix(ya, yb, t) * Math.PI / 180, pitch = mix(a.pitch, b.pitch, t) * Math.PI / 180;
+    const col = k => `rgb(${rgb(a.c[k]).map((v, j) => Math.round(mix(v, rgb(b.c[k])[j], t))).join(",")})`, f = k => mix(a[k], b[k], t);
+    return {L: [Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], wrap: f("wrap"), amb: f("amb"),
+      night: (a === PH[3]) * (1 - t) + (b === PH[3]) * t, p: [col(0), col(1), col(2)], pb: f("b"), so: f("so")};
+  }
+
+  let day = "", stars = [], cons = {k: "", segs: []}, comets = [];
+  const ZONES = [[0, .33, 0, .42], [.5, .74, .7, 1], [.77, 1, .58, 1]];  // [x0, x1, y0, y1] as fractions: the free corners (top-left, bottom-right) hold the first 9 stars as 3 tight groups of 3
+  function starCells(d) {  // 24 fixed cells per day, clear of the planet and ring, ≥ 10px apart; stars 0–8 in 3 groups so 3 / 6 / 9 done join neighbours
+    let h = 7; for (const ch of d) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const g = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296, out = [], glyph = () => { const p = g(); return p < .62 ? "·" : p < .86 ? "+" : "✦"; };
+    let avoid = new Set();  // the constellation lines, once the 9 group stars are placed: later stars stay off them
+    const ok = (c, r) => { const i = r * W + c, [x, y] = at(i);
+      return ![i - 1, i, i + 1].some(j => avoid.has(j)) && c > 0 && r > 0 && c < W - 1 && r < H - 1 && (x - cx) ** 2 + (y - cy) ** 2 >= (R + 7) ** 2 && !nearRing.has(i) && out.every(s => { const [u, v] = at(s.i); return (u - x) ** 2 + (v - y) ** 2 >= 100; }); };
+    const add = (c, r, gl) => out.push({i: r * W + c, g: gl});
+    for (const [x0, x1, y0, y1] of ZONES.map(z => [g(), z]).sort((p, q) => p[0] - q[0]).map(p => p[1]))  // zone order varies by day
+      for (let t = 0, k = 0; k < 3 && t < 400; t++) { const c = Math.floor((x0 + g() * (x1 - x0)) * (W - 1)), r = Math.floor((y0 + g() * (y1 - y0)) * (H - 1)); if (ok(c, r)) add(c, r, k++ ? glyph() : "✦"); }
+    avoid = new Set(constellations(Math.floor(out.length / 3), out).flatMap(g => g.cells));
+    for (let t = 0; out.length < 24 && t < 4000; t++) { const c = Math.floor(g() * W), r = Math.floor(g() * H); if (ok(c, r)) add(c, r, glyph()); }
+    return out;
+  }
+  const setDay = d => { if (d !== day) { day = d; stars = starCells(d); comets = []; cons.k = ""; } };
+  function constellations(m, st = stars) {  // stars 0–2 / 3–5 / 6–8 (one corner group each) → a chain left to right, a dot every 4px between, clear of the star glyphs
+    const segs = [];
+    for (let g = 0; g < m; g++) { const ch = [0, 1, 2].map(j => ({k: g * 3 + j, p: at(st[g * 3 + j].i)})).sort((p, q) => p.p[0] - q.p[0]), cells = [];
+      for (let e = 0; e < 2; e++) { const [x0, y0] = ch[e].p, [x1, y1] = ch[e + 1].p, len = Math.hypot(x1 - x0, y1 - y0);
+        for (let s = 5; s < len - 4; s += 4) { const i = cellAt(x0 + (x1 - x0) * s / len, y0 + (y1 - y0) * s / len); if (!cells.includes(i)) cells.push(i); } }
+      segs.push({ks: ch.map(p => p.k), cells}); }
+    return segs;
+  }
+  // comets: a shallow diagonal (10–32° down-right) entering at the left/top edge, clear of the disc. It crosses the grid through the new star's cell (the star pops as the head passes),
+  // or, when no clear crossing goes through it, lands on the star; failing both, it just crosses and the star pops at the end
+  const DUR = 1400, A0 = .17, A1 = .56, TL = 9, ang = () => A0 + Math.random() * (A1 - A0);  // 10–32°; TL: steps that carry the 4-cell tail (every 2nd cell) off the edge
+  function line(x, y, a) {  // through px point (x, y): cells from the left/top edge to the right/bottom edge, and which of them touch the disc
+    const dx = Math.cos(a), dy = Math.sin(a), back = Math.min(x / dx, y / dy), x0 = x - dx * back, y0 = y - dy * back, cells = [], hit = [];
+    for (let s = 0; ; s += 1) { const px = x0 + dx * s, py = y0 + dy * s, i = cellAt(px, py); if (i < 0) break;
+      const d = (px - cx) ** 2 + (py - cy) ** 2 < (R + 5) ** 2; if (cells.at(-1) !== i) { cells.push(i); hit.push(d); } else if (d) hit[hit.length - 1] = true; }
+    return {cells, hit};
+  }
+  const occ = new Set([...inS, ...ring.map(q => q.i), ...ring2.map(q => q.i)]);  // cells that would hide the comet
+  function comet(star, t0) {  // → when the head reaches its star (ms). Of 30 candidate paths per kind, the one least hidden by the planet and rings
+    const tg = star >= 0 && stars[star], [tx, ty] = tg ? at(tg.i) : [];
+    const pick = (mk, n = 30) => { let best = null; for (let k = 0; k < n; k++) { const c = mk(); if (c && (!best || c.cost < best.cost)) best = c; } return best; };
+    const path = (cells, at) => ({cells, at, cost: cells.filter(i => occ.has(i)).length});
+    const via = (a0, a1, land, min = 26) => () => { const {cells, hit} = line(tx, ty, a0 + Math.random() * (a1 - a0)), at = cells.indexOf(tg.i);
+      return land ? at >= min && !hit.slice(0, at + 1).includes(true) && path(cells.slice(0, at + 1), at) : at >= 0 && cells.length >= min && !hit.includes(true) && path(cells, at); };
+    const free = () => { const {cells, hit} = Math.random() < .5 ? line(.01, Math.random() * PY * .6, ang()) : line(Math.random() * PX * .6, .01, ang());
+      return cells.length >= 26 && !hit.includes(true) && path(cells, cells.length - 1); };
+    const p = tg && [[A0, A1], [A0, A1, 1, 11], [.03, .75], [.03, .75, 1, 11], [.75, 1.3, 0, 19], [.75, 1.3, 1, 9]].reduce((p, a) => p || pick(via(...a)), null)  // flatter, then steeper, only when nothing shallow fits
+      || pick(free, 200);
+    if (!p) return t0;
+    const dur = DUR * Math.max(.5, Math.min(1, (p.cells.length + TL) / 60));  // ≈ 11 frames across; a short landing path is a little quicker
+    comets.push({cells: p.cells, t0, dur, star});
+    return t0 + dur * p.at / (p.cells.length + TL);
+  }
+  const busy = now => comets.filter(c => c.star > -2 && c.t0 + c.dur > now);  // task comets in the air or queued (the shower is -2)
+  const cancel = n => { comets = comets.filter(c => c.star < n); };  // Undo: the comets bringing stars that no longer exist
+
+  function frame(now, d, hour) {  // now: ms; d: {moons: [kind], stars: n, day, born: [ms per star index]}; hour: local clock → {ch, cl: glyph + class per cell, moons: [{x, y, kind}], sk}
+    setDay(d.day);
+    const t = now / 1000, ch = new Array(W * H).fill(" "), cl = new Array(W * H).fill(""), spin = t * .45, sk = sky(hour), L = sk.L, N = RAMP.length - 1;  // one turn ≈ 14s
+    for (const s of sph) {
+      const lam = Math.max(0, (s.n[0] * L[0] + s.n[1] * L[1] + s.n[2] * L[2] + sk.wrap) / (1 + sk.wrap));
+      const v = (sk.amb + (1 - sk.amb) * lam) * tex(s.lon + spin, s.lat) * s.edge, k = Math.max(1, Math.min(N, Math.round(Math.max(0, v) ** 1.5 * N)));  // gamma: most of the disc mid-tone, a small dense highlight
+      if (shade.has(s.i)) continue;
+      ch[s.i] = RAMP[k]; cl[s.i] = k >= 8 ? "g4" : k >= 6 ? "g3" : k >= 4 ? "g2" : "g1";
+    }
+    const n = Math.min(24, d.stars, stars.length), seen = k => k < n && (!d.born[k] || now >= d.born[k]);  // a star waiting for its comet isn't out yet
+    if (d.stars >= 5 && seen(4)) for (const q of ring2) if (q.front || !inS.has(q.i)) { ch[q.i] = q.g; cl[q.i] = "r0"; }
+    for (const q of ring) if (q.front || !inS.has(q.i)) { ch[q.i] = q.g; cl[q.i] = !q.front ? "r1" : inS.has(q.i) ? "r3" : "r2"; }  // r3: crossing the disc, a step brighter so it reads over the surface
+    const m = Math.min(3, Math.floor(n / 3)), ck = day + m;  // 3 / 6 / 9 done → 1 / 2 / 3 constellations
+    if (cons.k !== ck) cons = {k: ck, segs: m ? constellations(m) : []};
+    for (const g of cons.segs) if (g.ks.every(seen)) for (const i of g.cells) if (ch[i] === " " || cl[i] === "r0") { ch[i] = "·"; cl[i] = "cn"; }
+    comets = comets.filter(c => now < c.t0 + c.dur);
+    for (const c of comets) { if (now < c.t0) continue;
+      const hd = Math.floor((now - c.t0) / c.dur * (c.cells.length + TL));  // head index; the last steps carry the tail off the edge
+      for (let j = 4; j >= 0; j--) { const i = c.cells[hd - 2 * j]; if (i === undefined || cl[i][0] === "g" || cl[i][0] === "r") continue;  // behind the planet and ring
+        ch[i] = "✦=-·."[j]; cl[i] = "c" + j; } }
+    const tw = Math.floor(t) % Math.max(1, n), tw2 = sk.night > .5 ? (Math.floor(t * 1.7) + 7) % Math.max(1, n) : -1;  // one twinkle per second; night adds another
+    for (let k = 0; k < n; k++) { if (!seen(k)) continue; const s = stars[k], age = d.born[k] ? (now - d.born[k]) / 125 : 9;  // a new star pops · → + → ✦ over 3 frames
+      ch[s.i] = age < 3 ? "·+✦"[Math.floor(age)] : s.g; cl[s.i] = age < 3 || k === tw || k === tw2 ? "s2" : "s1"; }
+    const moons = [];
+    d.moons.forEach((kind, j, mo) => { const a = j / mo.length * 2 * Math.PI + t * (kind === "working" ? .3 : .15), [x, y] = ell(a);
+      if (Math.sin(a) <= 0 && (x - cx) ** 2 + (y - cy) ** 2 < (R + 2) ** 2) return;  // behind the planet
+      moons.push({x, y, kind}); });
+    return {ch, cl, moons, sk};
+  }
+
+  // canvas: each class is one colour × alpha; glyphs centred in their cells, stars and comet heads a size up so they read. Backing store = css size × devicePixelRatio
+  const FS = 5.2, FB = 8, BIG = new Set(["s1", "s2", "c0"]), FONT = s => `${s}px "DM Mono", Menlo, monospace`;
+  let ctx = null, root = null, last = null;
+  const pos = new Map([...ring2, ...ring].map(q => [q.i, [q.x, q.y]]));  // ring cells sit on the true curve, not the cell centre
+  function draw(cv, now, d, hour) {
+    const f = frame(now, d, hour), dpr = devicePixelRatio || 1, bw = Math.round(PX * dpr), bh = Math.round(PY * dpr);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; ctx = null; }
+    if (!ctx) { ctx = cv.getContext("2d"); ctx.textAlign = "center"; ctx.textBaseline = "middle"; root = getComputedStyle(document.documentElement); }
+    const v = k => root.getPropertyValue(k).trim(), [p1, p2, p3] = f.sk.p, pb = f.sk.pb, so = f.sk.so, fg = v("--fg"), mu = v("--muted"), gr = v("--green");
+    const ST = {g1: [p1, .26 * pb], g2: [p2, .4 * pb], g3: [p3, .56 * pb], g4: [p3, .66 * pb], r0: [p2, .2], r1: [p2, .2], r2: [p2, .6], r3: [p3, .9],
+      s1: [mu, .58 * so], s2: [fg, Math.min(1, 1.33 * so)], cn: [mu, .55 * so], c0: [fg, 1], c1: [fg, .5], c2: [fg, .34], c3: [fg, .22], c4: [fg, .12]};
+    const by = {}; f.cl.forEach((k, i) => { if (k && f.ch[i] !== " ") (by[k] ||= []).push(i); });
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, PX, PY);
+    for (const k in by) { const [col, a] = ST[k]; ctx.fillStyle = col; ctx.globalAlpha = a; ctx.font = FONT(BIG.has(k) ? FB : FS);
+      for (const i of by[k]) { const [x, y] = k[0] === "r" && pos.get(i) || at(i); ctx.fillText(f.ch[i], x, y); } }
+    const MC = {waiting: [v("--amber"), 1], ready: [gr, 1], working: [gr, .55]};
+    for (const m of f.moons) { const [col, a] = MC[m.kind]; ctx.fillStyle = col; ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(m.x, m.y, 3, 0, 2 * Math.PI); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    last = {W, H, ch: f.ch, cl: f.cl, moons: f.moons, p: f.sk.p, so};  // debug hook: the cell grid + moon list behind the pixels (tests read PL.last)
+  }
+  return {frame, draw, comet, busy, cancel, setDay, get last() { return last; }};
+})();
+const plQ = parseFloat(new URLSearchParams(location.search).get("planetHour"));  // debug only: ?planetHour=6.5 forces the clock
+const plHour = () => { if (Number.isFinite(plQ)) return plQ; const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
+let plD = null, plDone = -1, plSig = "", plPlus = 0, plCapT = 0;
+function planetData() {
+  const n = k => S.sessions.filter(s => s.group === k).length, w = n("waiting"), r = n("ready"), k = n("working");  // all live chats: the lens doesn't apply
+  const day = new Date().toDateString(), done = S.tasks.filter(t => t.lane === "done" && t.doneAt && new Date(t.doneAt).toDateString() === day).length;
+  const same = plD?.day === day && plDone >= 0, born = same ? plD.born : [], now = performance.now();
+  PL.setDay(day);
+  if (same && done > plDone) {  // finished task(s): a comet each (400ms apart, ≤ 3 in the air), landing as the new star; past that the star just pops
+    for (let i = plDone; i < done; i++) {
+      const q = PL.busy(now), t0 = Math.max(now, ...q.map(c => c.t0 + 400));
+      const at = reduced() ? 0 : q.length < 3 ? PL.comet(i < 24 ? i : -1, t0) : now;
+      if (i < 24) born[i] = at;
+    }
+    let shown = ""; try { shown = localStorage.getItem("planetShower"); } catch {}
+    if (plDone < 10 && done >= 10 && shown !== day) {  // 10 done: a one-off meteor shower, once per day
+      try { localStorage.setItem("planetShower", day); } catch {}
+      if (!reduced()) for (let j = 0; j < 5; j++) PL.comet(-2, now + j * 400);
+    }
+    plPlus = plCapT > now ? plPlus + done - plDone : done - plDone; plCapT = now + 2000;
+  }
+  if (same && done < plDone) { born.length = Math.min(born.length, done); PL.cancel(done); plCapT = 0; }  // Undo: the star (and any milestone) just goes
+  plDone = done;
+  plD = {moons: [...Array(w).fill("waiting"), ...Array(r).fill("ready"), ...Array(k).fill("working")].slice(0, 8), stars: done, day, born};
+  const amb = x => `<span class="w">${x}</span>`, parts = [w && `${w} waiting`, r && `${r} ready`, k && `${k} working`].filter(Boolean);
+  const plain = parts.join(" · ").length <= 26 ? parts.join(" · ") : `${w} waiting · ${r + k} live`;  // 26 cells wide: the long form would wrap to a third line
+  const line = plain ? plain.replace(/^(\d+) waiting/, (_, x) => amb(x) + " waiting") : "all quiet";
+  const cap = $("#planet .pcap"), html = `<div>${line}</div><div>${plCapT > now ? `+${plPlus} · ` : ""}${done} done today</div>`;  // "+1 · 13 done today" for 2s after a completion
+  if (cap.innerHTML !== html) cap.innerHTML = html;
+  $("#planet").setAttribute("aria-label", `${line.replace(/<[^>]+>/g, "")}, ${done} done today. Open the space view`);
+}
+function fitPlanet() {  // shown only with room under the project list's full height (fade padding off while measuring): it never squeezes the list or pushes the footer
+  const el = $("#planet"), pl = $("#plist"); el.hidden = false; pl.classList.remove("fade");
+  el.hidden = $("#open-pal").getBoundingClientRect().top - pl.getBoundingClientRect().top - pl.scrollHeight < el.offsetHeight + 4;  // ≈ 160px
+  pl.classList.toggle("fade", pl.scrollHeight > pl.clientHeight + 1);
+}
+const drawPlanet = now => PL.draw($("#planet canvas"), now, plD, plHour());
+const planetSig = () => JSON.stringify([plD.moons, plD.stars, plD.day, Math.round(plHour() * 20)]);  // reduced motion: the clock still re-lights it every 3 minutes
+function planetRender() {
+  planetData(); fitPlanet();
+  if (!PL.last || reduced() && planetSig() !== plSig) { drawPlanet(reduced() ? 0 : performance.now()); plSig = planetSig(); }  // reduced motion: one static frame, redrawn only when data or the hour moves
+}
+// one timer, 8 fps, stopped while the page is hidden (popover closed); idle while narrow (rail collapsed) or squeezed out; reduced motion only redraws when data or the clock moved
+let plTimer = 0;
+const plTick = () => {
+  if (plCapT && performance.now() > plCapT) { plCapT = 0; planetData(); }  // the "+1 ·" caption returns to plain
+  if (!plD || document.hidden || innerWidth < 760 || $("#planet").hidden) return;
+  if (!reduced()) drawPlanet(performance.now()); else if (planetSig() !== plSig) { drawPlanet(0); plSig = planetSig(); }
+};
+const plRun = () => { clearInterval(plTimer); plTimer = MINI || document.hidden ? 0 : setInterval(plTick, 125); };
+document.addEventListener("visibilitychange", plRun); plRun();
+$("#planet").onclick = () => { location.href = "/?space"; };
+if (!MINI) document.fonts?.ready.then(() => { if (plD && PL.last) drawPlanet(reduced() ? 0 : performance.now()); });  // the canvas doesn't re-flow when DM Mono arrives: redraw once  // the space view, in this window
+
+// ---------- events ----------
+document.addEventListener("click", e => { if (e.target.id === "scrim") { openProject = null; drawer(); } });
+document.addEventListener("click", async e => {
+  if (menuFor && !e.target.closest(".menu, [data-menu], [data-cmenu]")) closeMenu();
+  const sr = e.target.closest("#view [data-sid], #view .trow");
+  if (sr && sr.closest("[data-sec]")) { selKey = keyOf(sr); markSel(); }
+  const b = e.target.closest("button, [data-open], [data-doc], [data-proj], [data-expand], [data-card]"); if (!b) return;
+  const d = b.dataset;
+  if (d.card) return setOpen(openCard === d.card ? null : d.card, e.detail === 0);  // detail 0 = keyboard Enter: focus the field
+  if (d.quick) { drafts[d.rid] = d.quick; render(); const t = $(`#view [data-reply="${CSS.escape(d.rid)}"]`); t?.focus(); t?.setSelectionRange(t.value.length, t.value.length); return; }
+  if ("runmore" in d) { runAll = !runAll; return render(); }
+  if (d.v) { view = d.v; openProject = null; expanded = null; try { localStorage.setItem("view", view); } catch {} return render(); }
+  if (d.menu) { e.stopPropagation(); return menuFor === d.menu ? closeMenu() : taskMenu(d.menu, b); }
+  if (d.expand) { if (e.target.closest("input, textarea, a")) return; expanded = expanded === d.expand ? null : d.expand; log("expand"); return render(); }
+  if (d.done) return doneTick(d.done);
+  if (d.snooze) return taskAct(d.snooze, {snoozeUntil: tomorrow6()}, "Snoozed");
+  if (d.wake) return act("/api/task", {id: d.wake, snoozeUntil: 0}, "Back on the list");
+  if (d.repeat) { const t = S.tasks.find(x => x.id === d.repeat), r = d.r === "off" ? null : d.r; closeMenu();
+    return act("/api/task", {id: t.id, repeat: r, homeLane: t.lane}, r ? `Repeats ${r}` : "Repeat off"); }
+  if (d.focus) { closeMenu(); return focusMode([d.focus]); }
+  if ("fpick" in d) return focusPicker();
+  if (d.doctasks) { e.stopPropagation(); toast("Claude is reading the doc…");
+    return act("/api/doc-tasks", {path: d.doctasks}, r => `Added ${r.added} task${r.added === 1 ? "" : "s"} from the doc`); }
+  if (b.id === "plan-day") { b.textContent = "Claude is planning…"; b.disabled = true;
+    return act("/api/plan-day", {}, r => `Picked ${r.picked} for today`); }
+  if (d.slackset) return act("/api/settings", {slack: d.slackset === "1"}, d.slackset === "1" ? "Slack → tasks is on" : "Slack → tasks is off");
+  if (d.sg) return act("/api/suggest", {id: d.sg, accept: !!d.ok}, d.ok ? "Added to Next" : "Dismissed");
+  if (d.vset) return act("/api/verify", {id: d.id, status: d.vset});
+  if (d.vdel) return act("/api/verify", {id: d.vdel, delete: true});
+  if (d.vcheck) { const row = b.closest(".row"); const t = row.querySelector(".t");
+    t.insertAdjacentHTML("beforeend", `<form class="vform" data-vid="${d.vcheck}" style="display:flex;gap:6px;margin-top:6px"><input class="goal-in" placeholder="How you cross-checked it (second source)" style="min-height:30px;padding:5px 10px"></form>`);
+    return t.querySelector("input").focus(); }
+  if (d.move) return moveTask(d.id, d.move);
+  if (d.del) return taskAct(d.del, {delete: true}, "Deleted");
+  if (d.filter) { filter = d.filter; return render(); }
+  if (d.proj) { e.stopPropagation(); if (MINI) return; return pickLens(d.proj); }  // any project tag or card: that project's lens
+  if ("lens" in d) return pickLens(d.lens);
+  if ("railmore" in d) { railAll = !railAll; return render(); }
+  if ("later" in d) { laterOpen = !laterOpen; return render(); }
+  if ("lgoal" in d) { goalEdit = true; render(); return $("#lgoal-in")?.select(); }
+  if ("details" in d) { openProject = lens; return drawer(); }
+  if ("briefx" in d) { delete briefs[lens]; return render(); }
+  if ("lbrief" in d) { const k = lens; b.disabled = true; b.textContent = "Claude is reading…";
+    const r = await act("/api/brief", {path: k}); if (r) briefs[k] = r.text; return render(); }
+  if (b.id === "close") { openProject = null; return drawer(); }
+  if (d.open) { e.stopPropagation(); return openChat(d.open); }
+  if (d.cmenu) { e.stopPropagation(); return menuFor === "s:" + d.cmenu ? closeMenu() : chatMenu(d.cmenu, b); }
+  if (d.fullmsg) { const on = !fullMsg.delete(d.fullmsg) && !!fullMsg.add(d.fullmsg); b.closest(".cbody").classList.toggle("full", on); b.textContent = on ? "Show less" : "Show full message →"; return; }
+  if (d.clear) { e.stopPropagation(); closeMenu(); const s = S.sessions.find(x => x.id === d.clear);
+    return act("/api/clear", {id: d.clear}, `Cleared: ${s ? s.title : "chat"}`, () => act("/api/clear", {id: d.clear, undo: true})); }
+  if (d.chip) { openChip = openChip === d.chip ? null : d.chip; zeroAt = 0; try { openChip ? localStorage.setItem("chip", openChip) : localStorage.removeItem("chip"); } catch {} return render(); }
+  if ("recent" in d) { recentAll = !recentAll; return render(); }
+  if (d.doc) return act("/api/open-doc", {path: d.doc});
+  if (b.id === "open-pal") return palette();
+  if (b.id === "open-sheet") return sheet();
+  if (d.assign) { e.stopPropagation(); closeMenu(); return assignPicker(d.assign); }
+  if (b.id === "hide-project") { const p = openProject; openProject = null; return act("/api/project", {path: p, hide: true}, "Hidden. Find it under Hidden to bring it back."); }
+  if (d.hide) { e.stopPropagation(); return act("/api/project", {path: d.hide, hide: true}, `Hidden ${pname(d.hide)}`); }
+  if (d.unhide) return act("/api/project", {path: d.unhide, hide: false}, "Back on the board");
+  if (b.id === "brief") {
+    b.disabled = true; b.textContent = "Claude is reading…";
+    const r = await act("/api/brief", {path: openProject});
+    if (r) briefs[openProject] = r.text;
+    return drawer();
+  }
+});
+document.addEventListener("keydown", e => {
+  const row = e.target.closest?.("[data-open], [data-doc], [data-proj], [data-card], [data-planet]");
+  if (row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); row.click(); }
+});
+document.addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === "add-verify") {
+    const claim = $("#v-claim").value.trim(); if (!claim) return toast("Write the number or claim first", true);
+    return act("/api/verify", {claim, source: $("#v-source").value.trim()}, "Added to verify queue");
+  }
+  if (f.classList.contains("vform")) {
+    const v = f.querySelector("input").value.trim(); if (!v) return;
+    return act("/api/verify", {id: f.dataset.vid, check: v}, "Second check saved");
+  }
+  if (f.id === "add-project") {
+    const v = $("#add-project-in").value.trim(); if (!v) return;
+    return act("/api/project", {path: v}, "Project added");
+  }
+});
+// clicking away from the goal field cancels it (after the click lands, so a button still works)
+document.addEventListener("focusout", e => { if (e.target.id === "lgoal-in") setTimeout(() => { if (goalEdit && document.activeElement?.id !== "lgoal-in") { goalEdit = false; render(); } }, 150); });
+// first focus of any reply field ever: one dim hint under it, then never again
+document.addEventListener("focusin", e => {
+  const id = e.target.dataset?.reply; if (!id || hintFor) return;
+  try { if (localStorage.getItem("replyHint")) return; localStorage.setItem("replyHint", "1"); } catch {}
+  hintFor = id; const s = S.sessions.find(x => x.id === id);
+  e.target.parentElement.insertAdjacentHTML("afterend", `<div class="chint">${s?.peer ? "Arrives as a note from Orbit" : "Enter copies it and opens the chat"}</div>`);
+});
+const grow = t => { if (!t.offsetParent) return; t.style.height = "auto"; t.style.height = Math.min(130, t.scrollHeight) + "px"; };  // 5 lines, then it scrolls
+document.addEventListener("input", e => {
+  if (e.target.dataset?.reply) { drafts[e.target.dataset.reply] = e.target.value; return grow(e.target); }
+  if (e.target.id === "goal") { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; }
+});
+document.addEventListener("keydown", e => { if (e.target.id === "goal" && e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
+document.addEventListener("change", e => {
+  if (e.target.dataset.tedit) { const v = e.target.value.trim(); if (v) act("/api/task", {id: e.target.dataset.tedit, title: v.slice(0, 140)}, "Title saved"); return; }
+  if (e.target.dataset.tnotes !== undefined) return act("/api/task", {id: e.target.dataset.tnotes, step: e.target.value.trim()}, "Notes saved");
+  if (e.target.id === "goal") act("/api/goal", {path: openProject, goal: e.target.value}, "Goal saved");
+});
+
+// ---------- drag a task between Board columns ----------
+document.addEventListener("dragstart", e => { const r = e.target.closest?.(".trow[draggable]"); if (!r) return; e.dataTransfer.setData("text/plain", r.dataset.tid); r.classList.add("dragging"); });
+document.addEventListener("dragend", e => e.target.classList?.remove("dragging"));
+document.addEventListener("dragover", e => { const c = e.target.closest?.(".col[data-lane]"); if (!c) return; e.preventDefault();
+  document.querySelectorAll(".col.drop").forEach(x => x !== c && x.classList.remove("drop")); c.classList.add("drop"); });
+document.addEventListener("drop", e => { const c = e.target.closest?.(".col[data-lane]"); if (!c) return; e.preventDefault(); c.classList.remove("drop");
+  via = "drag"; moveTask(e.dataTransfer.getData("text/plain"), c.dataset.lane); });
+
+// ---------- ⌘K palette ----------
+function palette() {
+  if (!S) return;
+  const items = [
+    ...S.projects.map(p => ({k: "project", t: p.name, go: () => pickLens(p.path)})),
+    ...S.sessions.map(s => ({k: "session", t: s.title, go: () => act("/api/open-session", {id: s.id}, "Opening in Claude…")})),
+    ...openTasks().map(t => ({k: "task", t: t.title, go: () => { view = "board"; expanded = t.id; render(); }})),
+    ...["home", "board", "review"].map(v => ({k: "go to", t: v[0].toUpperCase() + v.slice(1), go: () => { view = v; render(); }})),
+  ];
+  const root = $("#pal-root");
+  root.innerHTML = `<div class="pal-bg" id="pal-bg"><div class="pal" role="dialog" aria-label="Jump anywhere">
+    <input id="pal-in" placeholder="Jump to a project, session or task…" autocomplete="off"><div class="res" id="pal-res" role="listbox"></div></div></div>`;
+  let sel = 0, hits = [];
+  const close = () => root.innerHTML = "";
+  const draw = () => {
+    const q = $("#pal-in").value.toLowerCase();
+    hits = items.filter(i => i.t.toLowerCase().includes(q)).slice(0, 12); sel = Math.min(sel, Math.max(hits.length - 1, 0));
+    $("#pal-res").innerHTML = hits.map((h, i) => `<button class="it" role="option" data-i="${i}" data-log="palette.pick" aria-selected="${i === sel}"><span class="k">${h.k}</span>${esc(h.t)}</button>`).join("")
+      || `<div class="empty" style="border:0">No match.</div>`;
+  };
+  $("#pal-in").oninput = () => { sel = 0; draw(); };
+  $("#pal-in").onkeydown = e => {
+    if (e.key === "ArrowDown") { sel = Math.min(sel + 1, hits.length - 1); draw(); e.preventDefault(); }
+    if (e.key === "ArrowUp") { sel = Math.max(sel - 1, 0); draw(); e.preventDefault(); }
+    if (e.key === "Enter" && hits[sel]) { close(); hits[sel].go(); }
+    if (e.key === "Escape") close();
+  };
+  $("#pal-bg").onclick = e => { const it = e.target.closest(".it"); if (it) { close(); hits[+it.dataset.i].go(); } else if (e.target.id === "pal-bg") close(); };
+  draw(); $("#pal-in").focus();
+}
+// ---------- How you use Orbit: /api/usage (the same numbers as `server.py --usage-report`), fetched at most once a minute ----------
+let U = null, uAt = 0;
+const fmtDur = ms => ms >= 3600000 ? `${Math.floor(ms / 3600000)}h ${Math.round(ms % 3600000 / 60000)}m` : ms >= 60000 ? Math.round(ms / 60000) + "m" : Math.round(ms / 1000) + "s";
+function usagePanel() {
+  if (Date.now() - uAt > 60000) { uAt = Date.now();
+    fetch("/api/usage?days=7").then(r => r.json()).then(j => { U = j; if (view === "review" && !MINI) render(); }).catch(() => {}); }
+  const head = `<h2>How you use Orbit <span class="note">last 7 days · local log, no titles</span></h2>`;
+  if (!U?.visits) return `<section>${head}<div class="empty">Reading the usage log…</div></section>`;
+  const v = U.visits, top = U.targets.slice(0, 8), tmax = Math.max(1, ...top.map(t => t.n)), vmax = Math.max(1, ...U.views.map(x => x.ms));
+  const gmax = Math.max(1, ...U.grid.flat()), clicks = U.grid.flat().reduce((a, n) => a + n, 0);
+  const bar = (label, w, meta, title = "") => `<div class="row"${title ? ` title="${esc(title)}"` : ""}><span class="t">${esc(label)}</span><span class="tbar"><i style="width:${w}%"></i></span><span class="meta">${meta}</span></div>`;
+  return `<section class="usage">${head}
+    <div class="umeta meta">${v.total} visits · median ${v.median_ms == null ? "—" : fmtDur(v.median_ms)} · ${v.zero_share == null ? "—" : Math.round(v.zero_share * 100) + "%"} glanced and left · window ${v.window} · dropdown ${v.dropdown} · hotkey ${v.hotkey}</div>
+    <div class="tcharts">
+      <div><span class="eyebrow">Most used</span><div class="list">${top.map(t => bar(t.target, t.n / tmax * 100, `${t.n} · ${Math.round(t.share * 100)}%`, `${t.mouse} mouse · ${t.key} key`)).join("") || `<div class="empty">No clicks yet.</div>`}</div></div>
+      <div><span class="eyebrow">Where clicks land <span class="meta">${clicks} with a position</span></span>
+        <div class="ugrid" role="img" aria-label="Click heat map of the window, 10 by 10">${U.grid.map(r => r.map(n => `<i style="--a:${Math.round(n / gmax * 100)}%" title="${n}"></i>`).join("")).join("")}</div></div>
+      <div><span class="eyebrow">Time per view</span><div class="list">${U.views.map(x => bar(x.view, x.ms / vmax * 100, fmtDur(x.ms), `${x.n} visits`)).join("") || `<div class="empty">No view time yet.</div>`}</div></div>
+      <div><span class="eyebrow">Rarely used <span class="meta">≤ 2 uses</span></span><div class="urare meta">${U.rare.slice(0, 40).map(r => `<span title="${r.n} uses">${esc(r.target)}</span>`).join("") || "—"}${U.rare.length > 40 ? `<span>+${U.rare.length - 40} more</span>` : ""}</div></div>
+    </div></section>`;
+}
+// ---------- token chart ----------
+const fmtTok = n => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n);
+function tokenChart(c) {
+  const days = c.days, td = days[days.length - 1], sum = xs => xs.reduce((a, d) => a + d.total, 0);
+  const dmax = Math.max(1, ...days.map(d => d.total)), hmax = Math.max(1, ...c.hours), hr = new Date().getHours();
+  const stat = (label, v, sub) => `<div class="tstat"><span class="eyebrow">${label}</span><b>${fmtTok(v)}</b>${sub ? `<span>${sub}</span>` : ""}</div>`;
+  return `<section class="tok"><h2>Claude tokens <span class="note">in + out + cache writes · cache reads shown separately</span></h2>
+    <div class="tall"><div><span class="eyebrow">All time on this Mac</span><b>${fmtTok(c.all.total)}</b>
+      <span>since ${c.all.since ? new Date(c.all.since + "T12:00").toLocaleDateString(undefined, {day: "numeric", month: "short", year: "numeric"}) : "—"} · ${c.all.sessions} sessions · ${fmtTok(c.all.reads)} cache reads</span></div>${slot("plot")}</div>
+    <div class="tstats">${stat("Today", td.total, `${fmtTok(td.out)} written by Claude`)}${stat("7 days", sum(days.slice(-7)))}${stat("14 days", sum(days))}
+      ${stat("Cache reads today", td.reads, "re-read context")}</div>
+    <div class="tcharts">
+      <div><span class="eyebrow">Today by hour</span><div class="tbars hours">${c.hours.map((n, h) =>
+        `<i class="${h === hr ? "nowh" : ""}" style="height:${n / hmax * 100}%" title="${String(h).padStart(2, "0")}:00 · ${fmtTok(n)}"></i>`).join("")}</div>
+        <div class="taxis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div></div>
+      <div><span class="eyebrow">Last 14 days</span><div class="tbars days">${days.map(d =>
+        `<i style="height:${d.total / dmax * 100}%" title="${d.day} · ${fmtTok(d.total)} (${fmtTok(d.out)} written)"><u style="height:${d.total ? d.out / d.total * 100 : 0}%"></u></i>`).join("")}</div>
+        <div class="taxis">${[0, 7, 13].map(i => `<span>${new Date(days[i].day + "T12:00").toLocaleDateString(undefined, {day: "numeric", month: "short"})}</span>`).join("")}</div></div>
+    </div></section>`;
+}
+
+// ---------- focus picker: a full-screen launch view. Pick 1–5 lines (pick order = work order), type to filter, D cycles minutes per task ----------
+let fdur = 25; try { fdur = [25, 45, 60].includes(+localStorage.getItem("fdur")) ? +localStorage.getItem("fdur") : 25; } catch {}
+function focusPicker() {
+  if (MINI || !S || $(".focus") || $(".fpk")) return;
+  const l = byLane(S.tasks), all = [...l.now.map(t => ["Now", t]), ...nextSorted(l).map(t => ["Up next", t])], L = lensOn();
+  const rows = L ? [...all.filter(([, t]) => t.project === L).map(([, t]) => [pname(L), t]), ...all.filter(([, t]) => t.project !== L)] : all;  // the lens project's tasks first
+  const picked = [], root = $("#pal-root");
+  let cur = 0, q = "", vis = rows, prev = null;
+  root.innerHTML = `<div class="fpk${rows.length ? "" : " none"}" id="pal-bg" role="dialog" aria-label="Focus"><span class="eyebrow fey">Focus</span><button class="x mini" data-x data-log="focus.close">esc</button>
+    <div class="fpl">${rows.length ? `<h1>What gets your <em>focus?</em></h1><div class="fpls" role="listbox" aria-multiselectable="true" aria-label="Tasks"></div><div class="fph"></div>`
+      : `<h1>Nothing to focus on.</h1><div><button class="btn secondary" data-add data-log="focus.add">Add a task first</button></div>`}</div>
+    <div class="fpr"><div class="fpfig"><div class="hl" aria-hidden="true"></div></div>${rows.length ? `<div class="fpgo"><div class="fpsum" aria-live="polite"></div><button class="btn primary" data-start data-log="focus.start" hidden>Start focus ⏎</button></div>` : ""}</div></div>`;
+  const fpk = root.firstChild, list = fpk.querySelector(".fpls");
+  const fig = mountFig(fpk.querySelector(".fpfig .hl"), "stack", {play: true, intensity: .15});
+  focusOn = true; figPlay();  // the takeover owns the one playing figure; Home's rest underneath
+  const drawList = () => {  // on open and on each filter keystroke; picks and the cursor update in place (sync) so their transitions run
+    vis = rows.filter(([, t]) => t.title.toLowerCase().includes(q)); cur = Math.min(cur, Math.max(vis.length - 1, 0)); let g0 = "";
+    list.innerHTML = vis.map(([g, t], i) => { const h = g !== g0 ? `<div class="fpg">${g}</div>` : ""; g0 = g;
+      return h + `<button class="fpi" role="option" data-i="${i}" data-log="focus.pick"><span class="n"></span><span class="t">${esc(t.title)}</span><span class="p">${t.project ? esc(pname(t.project)) : ""}</span></button>`; }).join("")
+      || `<div class="fpnone">No task matches “${esc(q)}”.</div>`;
+    fpk.querySelector(".fph").innerHTML = q ? `› <b>${esc(q)}</b><i>▍</i>` : "type to filter · ↑↓ move · space pick · ⏎ start";
+    sync();
+  };
+  const sync = (pulse = false) => {
+    list.querySelectorAll(".fpi").forEach((b, i) => { const k = picked.indexOf(vis[i][1].id);
+      b.classList.toggle("cur", i === cur); b.setAttribute("aria-selected", k >= 0); if (k >= 0) b.querySelector(".n").textContent = String(k + 1).padStart(2, "0"); });
+    list.querySelector(".fpi.cur")?.scrollIntoView({block: "nearest"});
+    const n = picked.length, sum = fpk.querySelector(".fpsum");
+    sum.classList.toggle("idle", !n); fpk.querySelector("[data-start]").hidden = !n;
+    if (!n) { sum.textContent = "pick a task to begin"; prev = null; }
+    else { sum.innerHTML = `${n} task${n > 1 ? "s" : ""} · <button class="fdur" data-dur data-log="focus.dur" title="Minutes per task (D)"><span class="odo">${digits(String(fdur))}</span> min</button>${n > 1 ? ` each · <span class="odo">${digits(String(fdur * n))}</span> min` : ""}`;
+      const [a, b] = sum.querySelectorAll(".odo"); if (prev) { rollIn(a, String(prev.d)); b && rollIn(b, String(prev.d * prev.n)); } prev = {d: fdur, n}; }
+    if (pulse) { sum.classList.remove("pulse"); void sum.offsetWidth; sum.classList.add("pulse"); }
+    fig?.update({intensity: .15 + .17 * n});  // 0 picks calm, 5 picks full
+  };
+  const pick = i => { if (!vis[i]) return; const id = vis[i][1].id, k = picked.indexOf(id); cur = i;
+    if (k >= 0) picked.splice(k, 1); else if (picked.length < 5) picked.push(id); else return sync(true);  // a 6th does nothing; the summary pulses once
+    sync(); };
+  const dur = () => { fdur = {25: 45, 45: 60, 60: 25}[fdur]; try { localStorage.setItem("fdur", fdur); } catch {} sync(); };
+  const teardown = () => { fig?.destroy(); removeEventListener("keydown", key, true); root.innerHTML = ""; };
+  const close = () => { teardown(); focusOn = false; figPlay(); };
+  const start = () => {
+    if (!picked.length) return; const ids = [...picked]; log("focus_start");
+    if (reduced()) { teardown(); return focusMode(ids, fdur); }
+    removeEventListener("keydown", key, true); fpk.classList.add("going");
+    const b = list.querySelector(`.fpi[data-i="${vis.findIndex(([, t]) => t.id === ids[0])}"]`);  // null if the filter hides it: no glide
+    if (b) { const r = b.getBoundingClientRect(), g = b.cloneNode(true); g.classList.add("fglide"); g.classList.remove("cur");
+      Object.assign(g.style, {left: r.left + "px", top: r.top + "px", width: r.width + "px"}); fpk.append(g); b.style.visibility = "hidden";
+      requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transform = `translate(${innerWidth / 2 - r.left - r.width / 2}px,${innerHeight / 2 - r.top - r.height / 2}px)`; g.style.opacity = 0; })); }
+    setTimeout(() => focusMode(ids, fdur), 160);  // the timer fades in (200ms) over the gliding line; the picker goes once it's covered
+    setTimeout(teardown, 380);
+  };
+  const key = e => {  // the picker owns the keyboard while it's open: nothing reaches Home's handlers
+    e.stopImmediatePropagation(); if (e.metaKey || e.ctrlKey || e.altKey || e.key === "Tab") return;
+    const k = e.key, n = vis.length;
+    if (k === "Escape") { e.preventDefault(); if (q) { q = ""; drawList(); } else close(); return; }
+    if (!rows.length) return;
+    if (k === "ArrowDown" || (k === "j" && !q)) { e.preventDefault(); cur = Math.min(cur + 1, n - 1); sync(); }
+    else if (k === "ArrowUp" || (k === "k" && !q)) { e.preventDefault(); cur = Math.max(cur - 1, 0); sync(); }
+    else if (k === " ") { e.preventDefault(); pick(cur); }
+    else if (k === "Enter") { e.preventDefault(); picked.length ? start() : pick(cur); }
+    else if ((k === "d" || k === "D") && !q) { e.preventDefault(); dur(); }
+    else if (k === "Backspace") { e.preventDefault(); if (q) { q = q.slice(0, -1); cur = 0; drawList(); } }
+    // ponytail: j/k/d are commands until a filter starts; after the first other letter every key types. Space always picks, so filters are one word
+    else if (k.length === 1 && k !== " ") { e.preventDefault(); q += k.toLowerCase(); cur = 0; drawList(); }
+  };
+  fpk.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if ("x" in b.dataset) return close();
+    if (b.dataset.i) return pick(+b.dataset.i);
+    if ("dur" in b.dataset) return dur();
+    if ("start" in b.dataset) return start();
+    if ("add" in b.dataset) { close(); if (!$("#add-in")) go("home"); $("#add-in")?.focus(); }
+  };
+  addEventListener("keydown", key, true); document.activeElement?.blur(); if (rows.length) drawList();
+}
+
+// ---------- focus: which chats belong to the task in focus. exact (its chat + pins) → same project → ≥2 shared words; live/waiting first in each ----------
+const STOPW = new Set("about after again also back been before being from have here into just like make more need only over some than that them then there these they this those very want were what when where which while will with would your the and for".split(" "));
+const words = s => new Set(((s || "").toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length >= 4 && !STOPW.has(w)));
+const liveRank = s => ({waiting: 0, working: 1, ready: 2}[s.group] ?? (s.live ? 3 : 4));
+function chatsFor(t, ss = S.sessions, links = S.taskLinks || {}, at = Date.now()) {
+  const fresh = ss.filter(s => !s.archived && at - s.last < 7 * 864e5), pins = links[t.id] || [], tw = words(t.title);
+  const out = [], seen = new Set(), add = how => xs => [...xs].sort((a, b) => liveRank(a) - liveRank(b)).forEach(s => { if (!seen.has(s.id)) { seen.add(s.id); out.push({s, how: how === "exact" && pins.includes(s.id) ? "pin" : how}); } });
+  add("exact")(fresh.filter(s => s.id === t.sessionId || pins.includes(s.id)));
+  if (t.project) add("project")(fresh.filter(s => s.project === t.project));
+  add("words")(fresh.filter(s => { const sw = words(s.title + " " + (s.doing || "")); let n = 0; tw.forEach(w => n += sw.has(w)); return n >= 2; }));
+  return out;
+}
+
+// ---------- focus mode: a queue of tasks, one full screen at a time, a timer each; Done plays settle, the last one a summary ----------
+const mmss = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+function focusMode(ids, mins = fdur) {
+  const q = ids.map(id => S.tasks.find(x => x.id === id)).filter(Boolean).map(t => ({t, left: mins * 60, spent: 0}));
+  if (!q.length || $(".focus")) return;
+  const total = q.length, done = [];  // {t, m, prev, undone}
+  let running = true, phase = "work", adv = 0, plot = null;  // phase: work → cele → work … → sum
+  const root = document.createElement("div"); root.className = "focus"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Focus");
+  root.innerHTML = `<span class="eyebrow fey"></span><button class="x mini" data-x data-log="focus.exit">exit (esc)</button>
+    <div class="fstage" aria-hidden="true"><div class="hl fterrain"></div><div class="hl fsettle"></div></div><div class="fbody"></div><div class="fchats"></div>`;
+  document.body.append(root); focusOn = true; figPlay();
+  const sEl = root.querySelector(".fsettle");
+  let terrain = mountFig(root.querySelector(".fterrain"), "terrain", {play: true, intensity: .3}), settle = mountFig(sEl, "settle", {intensity: 1});
+  const draw = () => { const c = q[0], t = c.t;
+    root.querySelector(".fey").textContent = `Focus · ${done.length + 1} of ${total}${t.project ? " · " + pname(t.project) : ""}`;
+    root.querySelector(".fbody").innerHTML = `<div class="fthead"><div class="ft"><span>${esc(t.title)}</span></div><div class="fdone"></div></div>
+      <div class="fctlw"><div class="fctl"><div class="step">${t.step ? "Next tiny step: " + esc(t.step) : `<button class="btn secondary" data-step data-log="focus.step">Break it down: give me a 10-minute first step</button>`}</div>
+      <div class="clock${running ? "" : " paused"}">${mmss(c.left)}</div>
+      ${c.left ? `<div class="btns"><button class="btn secondary" data-pause data-log="focus.pause">${running ? "pause" : "resume"}</button><button class="btn primary" data-fdone data-log="focus.done">Done ✓</button>${q.length > 1 ? `<button class="mini" data-skip data-log="focus.skip">skip →</button>` : ""}</div>`
+        : `<div class="fup">Time's up. Done, or 5 more minutes?</div><div class="btns"><button class="btn secondary" data-more data-log="focus.more">+5 min</button><button class="btn primary" data-fdone data-log="focus.done">Done ✓</button></div>`}
+      ${q.length > 1 ? `<div class="fnext">Up after this: ${q.slice(1).map(x => `<span>${esc(x.t.title)}</span>`).join(" · ")}</div>` : ""}</div></div>`; chatsDraw(); };
+  // the chats for this task: max 3 rows + a summary line; a row opens an inline reply (Home's send path); the timer never stops for it
+  const chatsEl = root.querySelector(".fchats");
+  let cOpen = null, cPin = null, cOthers = false, cTid = null;  // cPin: {q, sel} while the pin filter is open; cOthers: this run only
+  const fcRow = ({s, how}) => { const id = esc(s.id), w = s.group === "waiting", appr = w && s.ask === "approval", open = cOpen === s.id;
+    const sub = w ? (appr && s.doing ? s.doing : askQ((s.lastFull || s.lastSaid || "").trim())) : s.group === "working" ? doingLine(s) || "Working…" : "idle · " + rel(s.last);
+    return `<div class="fcr${w ? " w" : ""}${open ? " open" : ""}"><div class="fcl">
+      <button class="fch" data-fcrow="${id}" aria-expanded="${open}"><span class="dot${w ? " wait" : s.group === "working" ? " run" : ""}"></span>${how === "words" ? `<span class="q" title="Matched by shared words">?</span>` : ""}<span class="ttl">${esc(s.title)}</span><span class="sub">${esc(sub)}</span></button>
+      ${how === "pin" ? `<button class="mini unpin" data-fcunpin="${id}" data-log="focus.chat.pin" aria-label="Unpin from this task" title="Unpin">×</button>` : ""}<button class="mini" data-open="${id}" data-log="focus.chat.open" title="Open chat (⌘Enter in the field)">open ↗</button></div>
+      ${!open ? "" : appr ? `<div class="chint" style="margin:0 8px 8px">Needs approval: open the chat to approve</div>`
+        : `<div class="creply"><textarea data-fcreply="${id}" data-log="focus.chat.reply" rows="1" aria-label="Reply to ${esc(s.title)}" placeholder="Reply…">${esc(drafts[s.id] || "")}</textarea><span class="ent" aria-hidden="true">⏎</span></div>`}</div>`; };
+  const pinHits = () => { const ql = cPin.q.toLowerCase(), have = new Set(S.taskLinks?.[cTid] || []);
+    return S.sessions.filter(s => Date.now() - s.last < 7 * 864e5 && !have.has(s.id) && s.title.toLowerCase().includes(ql)).slice(0, 8); };
+  const pinRes = () => { const hs = pinHits(); cPin.sel = Math.max(0, Math.min(cPin.sel, hs.length - 1));
+    chatsEl.querySelector(".res").innerHTML = hs.map((s, i) => `<button class="it" role="option" data-fcpick="${esc(s.id)}" data-log="focus.chat.pin" aria-selected="${i === cPin.sel}"><span class="k">${esc(s.group)}</span>${esc(s.title)}</button>`).join("") || `<div class="quiet">No chat matches</div>`; };
+  const chatsDraw = force => {
+    if (phase !== "work" || !chatsEl.isConnected) return;
+    if (!force && chatsEl.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;  // never redraw under your typing
+    const t = q[0].t; if (t.id !== cTid) { cTid = t.id; cOpen = cPin = null; }
+    let rows = chatsFor(t), lbl = "";
+    if (!rows.length) { rows = S.sessions.filter(s => s.group === "waiting").map(s => ({s, how: "wait"})); if (rows.length) lbl = "nothing linked · waiting on you"; }
+    rows = rows.slice(0, 3);
+    const shown = new Set(rows.map(r => r.s.id)), others = S.sessions.filter(s => s.group === "waiting" && !shown.has(s.id));
+    if (cOthers) rows = rows.concat(others.map(s => ({s, how: "other"})));
+    if (cOpen && !rows.some(r => r.s.id === cOpen)) cOpen = null;
+    chatsEl.innerHTML = (lbl ? `<div class="flbl">${lbl}</div>` : "") + rows.map(fcRow).join("")
+      + `<div class="fmore">${others.length && !cOthers ? `<button data-fcothers data-log="focus.chat.others">${others.length} other chat${others.length > 1 ? "s" : ""} waiting</button>` : "<span></span>"}<button class="mini" data-fcpin data-log="focus.chat.pin" title="Pin a chat to this task (/)">+ chat</button></div>`
+      + (cPin ? `<div class="pal"><input data-fcq placeholder="Pin a chat to this task…" aria-label="Pin a chat to this task" autocomplete="off" value="${esc(cPin.q)}"><div class="res" role="listbox"></div></div>` : "");
+    if (cPin) pinRes();
+  };
+  const openPin = () => { cPin = {q: "", sel: 0}; cOpen = null; chatsDraw(true); chatsEl.querySelector("[data-fcq]")?.focus(); };
+  const pin = sid => { cPin = null; chatsDraw(true); act("/api/tasklink", {task: cTid, session: sid}, "Pinned to this task"); };
+  const chatKey = (e, el) => {  // typing in the strip: keys are text, not focus shortcuts; Esc closes the field first
+    if (e.key === "Escape") { e.preventDefault(); cOpen = cPin = null; return chatsDraw(true); }
+    if ("fcq" in el.dataset) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); cPin.sel += e.key === "ArrowDown" ? 1 : -1; return pinRes(); }
+      if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); const s = pinHits()[cPin.sel]; if (s) { log("key:Enter", undefined, {target: "focus.chat.pin", region: "focus"}); pin(s.id); } }
+      return;
+    }
+    const id = el.dataset.fcreply;
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); log("key:cmdEnter", undefined, {target: "focus.chat.open", region: "focus"}); return openChat(id); }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); log("key:Enter", undefined, {target: "focus.chat.reply", region: "focus"}); sendReply(id, el); }
+  };
+  chatsEl.oninput = e => { const el = e.target;
+    if (el.dataset.fcreply) { drafts[el.dataset.fcreply] = el.value; grow(el); }
+    else if (cPin && "fcq" in el.dataset) { cPin.q = el.value; cPin.sel = 0; pinRes(); } };
+  focusHook = () => chatsDraw();
+  const tick = setInterval(() => { const c = q[0]; if (phase !== "work" || !running || !c.left) return; c.spent++; c.left--;
+    if (!c.left) draw(); else root.querySelector(".clock").textContent = mmss(c.left); }, 1000);
+  // ponytail: settle's own tour idles 1.2–2.5s before it moves, past the 2.4s beat; a synthetic pointer glides from the corner to the hub instead
+  const at = (x, y) => { const r = sEl.getBoundingClientRect(); sEl.dispatchEvent(new PointerEvent("pointermove", {clientX: r.left + x / 400 * r.width, clientY: r.top + y / 320 * r.height, pointerType: "mouse"})); };
+  const sweep = () => { if (reduced()) return at(203, 155); const t0 = performance.now();
+    const f = now => { if (phase !== "cele") return; const k = Math.min(1, (now - t0) / 900), e = 1 - (1 - k) ** 3; at(360 - 157 * e, 40 + 115 * e); if (k < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f); };
+  const finish = () => {
+    const c = q.shift(), m = Math.round(c.spent / 60);
+    done.push({t: c.t, m, prev: {id: c.t.id, lane: c.t.lane, snoozeUntil: c.t.snoozeUntil || 0}});
+    act("/api/task", {id: c.t.id, lane: "done", ...(m ? {focusAdd: m} : {})});  // no toast: the celebration is the feedback, Undo waits for the summary
+    phase = "cele"; root.classList.add("cele");
+    root.querySelector(".fdone").textContent = `done · ${m || "<1"} min focused`;
+    terrain?.update({play: false}); settle?.update({play: true}); sweep();
+    if (!reduced()) adv = setTimeout(next, 2400);  // reduced motion: static, advances on click / key only
+  };
+  const next = () => {
+    clearTimeout(adv); settle?.update({play: false}); sEl.dispatchEvent(new PointerEvent("pointerleave", {pointerType: "mouse"}));
+    if (!q.length) return summary();
+    phase = "work"; running = true; root.classList.remove("cele"); terrain?.update({play: true}); draw();
+  };
+  const skip = () => { if (q.length < 2) return; q.push(q.shift()); running = true; draw(); };
+  const left = () => done.filter(d => !d.undone);
+  const undoLast = () => { const d = left().at(-1); if (!d) return; d.undone = true; act("/api/task", d.prev); if (phase === "sum") sumDraw(); };
+  const toastDone = () => { const n = left().length; if (!n) return; toast(`${n} done`, false, undoLast); const u = $("#toast-root .undo"); if (u) u.textContent = "· Undo last"; };
+  const sumDraw = () => { const n = left().length, m = done.reduce((a, d) => a + d.m, 0);
+    root.querySelector("h1").innerHTML = `<em>${n} done.</em> ${m} minute${m === 1 ? "" : "s"}.`;
+    root.querySelector(".list").innerHTML = done.map(d => `<div class="row${d.undone ? " undone" : ""}"><span class="check">${d.undone ? "" : `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 8.5l2.3 2.3L11.5 6" pathLength="1"/></svg>`}</span>
+      <span class="t">${esc(d.t.title)}</span><span class="meta">${d.undone ? "undone" : (d.m || "<1") + " min"}</span></div>`).join(""); };
+  const summary = () => {
+    phase = "sum"; clearInterval(tick); terrain?.destroy(); settle?.destroy(); terrain = settle = null; root.classList.remove("cele");
+    root.innerHTML = `<button class="x mini" data-x data-log="focus.exit">close (esc)</button><div class="fsum"><div class="hl" aria-hidden="true"></div><h1></h1><div class="list"></div>
+      <div class="btns"><button class="btn primary" data-home data-log="focus.home">Back to Home</button><button class="btn secondary" data-again data-log="focus.again">One more</button></div></div>`;
+    plot = mountFig(root.querySelector(".fsum .hl"), "plot", {play: true}); sumDraw(); toastDone(); root.querySelector("[data-home]").focus();
+  };
+  const close = () => {
+    clearInterval(tick); clearTimeout(adv); terrain?.destroy(); settle?.destroy(); plot?.destroy();
+    removeEventListener("keydown", key, true); root.remove(); focusOn = false; focusHook = null; figPlay(); api("/api/focus", {on: false}).catch(() => {});
+  };
+  const exit = () => {  // minutes logged per task: the current one, and any skipped ones you put time into
+    const logs = phase === "sum" ? [] : q.filter(c => Math.round(c.spent / 60) > 0), m = logs.reduce((a, c) => a + Math.round(c.spent / 60), 0);
+    close(); logs.forEach(c => act("/api/task", {id: c.t.id, focusAdd: Math.round(c.spent / 60)}));
+    if (phase !== "sum") left().length ? toastDone() : m && toast(`${m} min logged`);
+  };
+  const key = e => {  // focus owns the keyboard: Space pause, Enter Done, S skip, Esc exit; nothing reaches Home
+    e.stopImmediatePropagation(); via = "key";
+    const fld = e.target.closest?.("[data-fcreply], [data-fcq]");
+    if (fld) return chatKey(e, fld);
+    if (e.target.closest?.(".fchats button") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return e.target.click(); }  // a focused strip button: Enter/Space press it, not Done / pause
+    if (e.metaKey || e.ctrlKey) { if (e.key === "z" && phase === "sum" && undoFn) { e.preventDefault(); doUndo(); } return; }
+    if (e.key === "Escape") { e.preventDefault(); if (phase === "work" && (cOpen || cPin)) { cOpen = cPin = null; return chatsDraw(true); } return exit(); }
+    if (phase === "cele") { if (!/^(Shift|Alt|Tab)$/.test(e.key)) { e.preventDefault(); if (!reduced() || e.key === "Enter" || e.key === " ") next(); } return; }
+    if (phase !== "work") return;
+    if (e.key === " ") { e.preventDefault(); running = !running; draw(); }
+    else if (e.key === "Enter") { e.preventDefault(); finish(); }
+    else if (e.key === "s" || e.key === "S") { e.preventDefault(); skip(); }
+    else if (e.key === "/") { e.preventDefault(); log("key:/", undefined, {target: "focus.chat.pin", region: "focus"}); openPin(); }
+  };
+  root.onclick = async e => {
+    if (e.target.closest("[data-x]")) return exit();
+    if (phase === "cele") return next();  // a click anywhere moves on sooner
+    if (e.target.closest("[data-home]")) { exit(); return go("home"); }
+    if (e.target.closest("[data-again]")) { exit(); return focusPicker(); }
+    if (phase !== "work") return;
+    const fc = e.target.closest("[data-fcrow], [data-fcunpin], [data-fcothers], [data-fcpin], [data-fcpick]");
+    if (fc) { const d = fc.dataset;
+      if (d.fcrow) { cOpen = cOpen === d.fcrow ? null : d.fcrow; cPin = null; chatsDraw(true); return chatsEl.querySelector("[data-fcreply]")?.focus(); }
+      if (d.fcunpin) return act("/api/tasklink", {task: cTid, session: d.fcunpin, remove: true}, "Unpinned");
+      if ("fcothers" in d) { cOthers = true; return chatsDraw(true); }
+      if ("fcpin" in d) return cPin ? (cPin = null, chatsDraw(true)) : openPin();
+      if (d.fcpick) return pin(d.fcpick);
+    }
+    if (e.target.closest("[data-fdone]")) return finish();
+    if (e.target.closest("[data-pause]")) { running = !running; return draw(); }
+    if (e.target.closest("[data-skip]")) return skip();
+    if (e.target.closest("[data-more]")) { q[0].left = 300; running = true; return draw(); }
+    if (e.target.closest("[data-step]")) { const c = q[0]; e.target.textContent = "Claude is thinking…";
+      try { c.t.step = (await api("/api/small-step", {id: c.t.id})).step; } catch (err) { toast(err.message, true); } if (phase === "work" && q[0] === c) draw(); }
+  };
+  addEventListener("keydown", key, true); document.activeElement?.blur(); draw(); api("/api/focus", {on: true}).catch(() => {});
+}
+
+// ---------- add a session to a project ----------
+function assignPicker(id) {
+  const s = S.sessions.find(x => x.id === id);
+  const items = [{k: "new", t: "New project from this chat (Claude reads it)", key: null},
+    ...S.projects.map(p => ({k: p.group ? "group" : "project", t: p.name, key: p.path}))];
+  const root = $("#pal-root");
+  root.innerHTML = `<div class="pal-bg" id="pal-bg"><div class="pal" role="dialog" aria-label="Add to project">
+    <input id="pal-in" placeholder="Add “${esc(s ? s.title.slice(0, 40) : "chat")}” to…" autocomplete="off"><div class="res" id="pal-res" role="listbox"></div></div></div>`;
+  let sel = 0, hits = [];
+  const close = () => root.innerHTML = "";
+  const go = async h => {
+    close();
+    toast("Claude is reading the chat…");
+    const r = await act("/api/session-to-project", {id, project: h.key}, r => `Added to ${pname(r.project)} · ${r.added} task${r.added === 1 ? "" : "s"} pulled from the chat`);
+    if (r && !MINI) { openProject = r.project; render(); }
+  };
+  const draw = () => {
+    const q = $("#pal-in").value.toLowerCase();
+    hits = items.filter(i => i.key === null || i.t.toLowerCase().includes(q)).slice(0, 14); sel = Math.min(sel, hits.length - 1);
+    $("#pal-res").innerHTML = hits.map((h, i) => `<button class="it" role="option" data-i="${i}" data-log="assign.pick" aria-selected="${i === sel}"><span class="k">${h.k}</span>${esc(h.t)}</button>`).join("");
+  };
+  $("#pal-in").oninput = () => { sel = 0; draw(); };
+  $("#pal-in").onkeydown = e => {
+    if (e.key === "ArrowDown") { sel = Math.min(sel + 1, hits.length - 1); draw(); e.preventDefault(); }
+    if (e.key === "ArrowUp") { sel = Math.max(sel - 1, 0); draw(); e.preventDefault(); }
+    if (e.key === "Enter" && hits[sel]) go(hits[sel]);
+    if (e.key === "Escape") close();
+  };
+  $("#pal-bg").onclick = e => { const it = e.target.closest(".it"); if (it) go(hits[+it.dataset.i]); else if (e.target.id === "pal-bg") close(); };
+  draw(); $("#pal-in").focus();
+}
+
+document.addEventListener("keydown", e => {
+  via = "key";
+  if (e.target.id === "add-in") {  // Enter adds (and closes the dropdown), ⇧Enter adds and stays, Esc leaves the box
+    if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); const v = e.target.value; e.target.value = ""; log("key:" + (e.shiftKey ? "ShiftEnter" : "Enter"), undefined, {target: "add.submit", region: regionOf(e.target)}); addTask(v, e.shiftKey); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); log("key:Escape"); e.target.blur(); }
+    return;
+  }
+  if (e.target.id === "lgoal-in") {  // Enter saves, Esc cancels
+    if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); saveGoal(); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); goalEdit = false; render(); }
+    return;
+  }
+  if (e.target.dataset?.reply) {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); log("key:cmdEnter"); return openChat(e.target.dataset.reply); }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); log("key:Enter", undefined, {target: "chat.reply.send", region: regionOf(e.target), kind: kindOf(e.target)}); sendReply(e.target.dataset.reply); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); e.target.blur(); setOpen(null); }
+    return;
+  }
+  const typing0 = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (e.key === "z" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !typing0 && undoFn) { e.preventDefault(); log("key:Z"); return doUndo(); }
+  if (e.key === "Escape" && (e.target.dataset?.tedit || e.target.dataset?.tnotes !== undefined)) { e.target.blur(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); log("key:K"); return palette(); }
+  if ($(".sheet")) { if (e.key === "Escape" || e.key === "?") { e.preventDefault(); $("#pal-root").innerHTML = ""; } return; }
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !typing0 && selected()?.dataset.sid) { e.preventDefault(); log("key:cmdEnter"); return openChat(selected().dataset.sid); }
+  if (typing0 || $("#pal-bg") || $(".focus") || e.metaKey || e.ctrlKey || e.altKey) return;  // no key fires while typing
+  // Esc backs out one step: menu → expanded row → selection → (add box: above) → drawer → dropdown
+  if (e.key === "Escape") {
+    log("key:Escape");
+    if (menuFor) return closeMenu();
+    if (expanded) { expanded = null; return render(); }
+    if (openCard && $("#view .ccard.open")) return setOpen(null);
+    if (selKey) { selKey = null; return markSel(); }
+    if (openProject) { openProject = null; return drawer(); }
+    if (lens && view === "home" && !MINI) { setLens(null); return render(); }
+    if (MINI) closePop("restore");
+    return;
+  }
+  if (/^[1-9]$/.test(e.key)) { const s = digitRows()[+e.key - 1]; if (s) { e.preventDefault(); log("key:digit"); selKey = "s:" + s.id; markSel(); openChat(s.id); } return; }
+  if (e.key === "/") {
+    e.preventDefault(); log("key:/");
+    if (!$("#add-in") && !MINI) go("home");  // Projects / Review have no box: / still adds
+    const b = $("#add-in"); b?.focus(); b?.scrollIntoView({block: "nearest"}); return;
+  }
+  if (e.key === "j" || e.key === "ArrowDown") { e.preventDefault(); log("key:j"); return moveSel(1); }
+  if (e.key === "k" || e.key === "ArrowUp") { e.preventDefault(); log("key:k"); return moveSel(-1); }
+  if (e.key === "Enter" && selKey && !e.defaultPrevented) {  // go to it: a card opens/closes, a chat opens; a linked task opens its chat
+    e.preventDefault(); log("key:Enter"); const r = selected(); if (!r) return;
+    return r.dataset.sid ? r.click() : r.querySelector("button[data-open]")?.click();
+  }
+  if (e.key === "?") { e.preventDefault(); log("key:?"); return sheet(); }
+  if (e.key === "f" || e.key === "F") { e.preventDefault(); log("key:F"); return focusPicker(); }
+
+});
+
+refresh().then(() => { const f = new URLSearchParams(location.search).get("focus");  // the dropdown's "Focus →"; space view's "Focus on this →" passes ?focus=<task id>
+  if (f && S?.tasks.some(t => t.id === f && t.lane !== "done")) focusMode([f]); else if (f !== null) focusPicker(); });
+new MutationObserver(() => figs()).observe($("#pal-root"), {childList: true});  // ? sheet opens / closes: mount or destroy its figure
+if (MINI) requestAnimationFrame(satLoop);
+// background refresh skips while you're typing, so it never wipes an input
+setInterval(() => { if (!document.hidden && !$("#pal-bg") && !menuFor && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) refresh(true); }, 15000);
+$("main").addEventListener("scroll", depth, {passive: true});  // only keeps the max; logged once on leave
+let wasNarrow = innerWidth < 1100;
+addEventListener("resize", () => { if ((innerWidth < 1100) !== wasNarrow) { wasNarrow = !wasNarrow; render(); } else if (S && !MINI) fitPlanet(); });
+</script>
+</body>
+</html>
