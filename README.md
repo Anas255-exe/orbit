@@ -4,9 +4,17 @@
 
 [![Orbit launch film: the pulsar ignites, replying to a waiting chat, focus mode, the space view](docs/orbit-launch.gif)](docs/orbit-launch.mp4)
 
-Mission control for your Claude Code sessions. *(Click the GIF to play the [29s launch film](docs/orbit-launch.mp4), recorded in demo mode with `tools/record-launch.mjs`.)*
+**Every task. Every agent. One calm desk.**
 
-Orbit is a menu-bar app and local web page for macOS. It shows which Claude Code chats need you (approval or a question), which are ready, which are working, and which you left behind with uncommitted changes, next to a small Now / Next / Later task list that fills itself from your sessions.
+Orbit is the workstation for developers who build with AI agents. Instead of juggling agent chats in ten terminals, a to-do app and Slack, you run your day from one window:
+
+- **Every agent chat, one inbox.** Chats waiting for your approval or answer come first, then ready, working, and chats you left behind with uncommitted changes. Reply inline.
+- **A to-do list that fills itself.** Now / Next / Later, with tasks pulled from your agent chats, project docs, a brain dump and your messages. Focus mode shows one task, a timer and only its chats.
+- **Tasks from anywhere.** Slack is built in through a routine you set up; WhatsApp, Telegram, email or any script can post tasks to Orbit's local address (see [Routines](#routines)).
+- **Small helpers:** plan my day, break it down, brief me, weekly review, repeating tasks.
+- **A desk people ask about.** The Space view turns projects into planets, chats into moons and finished tasks into comets.
+
+Works with Claude Code today; Codex CLI and opencode are next. Orbit reads the session files agents already write, read-only, so there's nothing to set up per repo. *(Click the GIF above to play the [29s launch film](docs/orbit-launch.mp4).)*
 
 | Home | Focus | Space |
 |---|---|---|
@@ -29,6 +37,17 @@ You can skip the app and run only the server:
 ```sh
 python3 server.py                  # http://127.0.0.1:4321  (ORBIT_PORT=… to change)
 ```
+
+## Routines
+
+Anything on your Mac can add a task with one local request (the header keeps other websites from posting):
+
+```sh
+curl -X POST http://127.0.0.1:4321/api/task -H 'X-Console: 1' \
+  -d '{"title": "Reply to Priya about the API keys", "lane": "now"}'
+```
+
+Slack → tasks is built in: turn it on in Review → Settings, and a Claude routine with the Slack connector posts new messages to `/api/slack-ingest`; Orbit keeps only real asks aimed at you. Orbit never logs into your accounts. Note: the menu-bar app picks a free port on first launch; run the server with `ORBIT_PORT=4321` if your routines need a fixed address.
 
 ## Demo mode
 

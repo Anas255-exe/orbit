@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Orbit · mission control for your coding agents</title>
-<meta name="description" content="A menu-bar app for macOS that shows which Claude Code chats need you, and keeps you on one task. Local, MIT.">
+<title>Orbit · the workstation for developers who build with AI agents</title>
+<meta name="description" content="Every task, every agent chat, every ping in one calm desk. Orbit shows which AI agent is waiting on you, turns Slack and other messages into to-dos, and keeps you on one task. Local, free, MIT.">
 <meta name="theme-color" content="#0b0c0b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g transform='rotate(-21 12 12)'><ellipse cx='12' cy='12' rx='10.5' ry='3.8' fill='none' stroke='%237fee64' stroke-opacity='.35' stroke-width='1.6'/><circle cx='12' cy='12' r='4.8' fill='%237fee64'/><path d='M1.5 12a10.5 3.8 0 0 0 21 0' fill='none' stroke='%237fee64' stroke-width='1.6'/><circle cx='18.1' cy='15.1' r='1.7' fill='%23eaffe4'/></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -109,6 +109,73 @@ footer a{color:var(--muted);text-decoration:none} footer a:hover{color:var(--fg)
 .rule.rv{opacity:1;transform:scaleX(0);transition:transform .9s var(--ease)}
 .rule.rv.in{transform:scaleX(1)}
 
+/* ---------- v2 sections ---------- */
+.eyebrow-top{font:12px/16px var(--mono);letter-spacing:.3px;color:var(--dim);margin:-8px 0 20px;display:flex;flex-wrap:wrap;gap:6px 14px}
+.eyebrow-top b{font-weight:400;color:var(--green)}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;font:13px/20px var(--mono);letter-spacing:.3px;text-decoration:none;border-radius:var(--r);padding:10px 16px;border:1px solid var(--line);background:var(--panel);color:var(--fg);transition:background-color .12s,color .12s}
+.btn:hover{background:var(--raised)}
+.btn.go{background:var(--green);color:var(--on-green);border-color:transparent;font-weight:500}
+.btn.go:hover{background:#95f37e}
+.trust{padding:40px 0 0}
+.trust ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.trust li{padding:20px 16px;border-left:1px solid var(--line);font:13px/20px var(--mono);color:var(--muted)}
+.trust li:first-child{border-left:0}
+.trust li b{display:block;font:500 15px/22px var(--sans);color:var(--fg);margin-bottom:2px;letter-spacing:0}
+.pain{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:64px;align-items:start}
+.mess{list-style:none;margin:0;padding:0;font:14px/22px var(--mono);color:var(--muted)}
+.mess li{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.mess li:last-child{border-bottom:1px solid var(--line)}
+.mess li i{font-style:normal;color:var(--amber);flex:none;width:18px}
+.mess li.ok i{color:var(--green)} .mess li.ok{color:var(--fg)}
+.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px 22px}
+.card .k{font:11px/16px var(--mono);letter-spacing:.3px;color:var(--dim);margin:0 0 14px}
+.card h3{font-weight:500;font-size:17px;line-height:24px;margin:0 0 8px}
+.card p{margin:0;color:var(--muted);font-size:14px;line-height:22px}
+.card.wide{grid-column:span 2}
+.flow{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:64px;align-items:center}
+.srcs{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0}
+.srcs span{font:12px/18px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--panel)}
+.srcs span.on{color:var(--fg)} .srcs span.on::before{content:"● ";color:var(--green)}
+pre.code{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;overflow-x:auto;font:13px/22px var(--mono);color:var(--fg)}
+pre.code .c{color:var(--dim)} pre.code .s{color:var(--green)}
+.agents{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:32px}
+.agent{border:1px solid var(--line);border-radius:var(--r);padding:18px 18px;background:var(--panel)}
+.agent b{display:block;font-weight:500;font-size:15px;margin-bottom:4px}
+.agent span{font:12px/18px var(--mono);color:var(--dim)}
+.agent span.live{color:var(--green)}
+.faq{max-width:760px;margin-top:32px;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line);padding:18px 0}
+.faq summary{cursor:pointer;font-weight:500;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-family:var(--mono);color:var(--dim)}
+.faq details[open] summary::after{content:"–"}
+.faq p{color:var(--muted);font-size:15px;line-height:24px;margin:10px 0 0;max-width:40em}
+.top .nl{display:flex;gap:22px}
+.day{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.day li{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px 20px 22px}
+.day time{display:block;font:12px/16px var(--mono);color:var(--green);margin-bottom:10px}
+.day b{display:block;font-weight:500;font-size:16px;line-height:23px;margin-bottom:6px}
+.day span{color:var(--muted);font-size:14px;line-height:22px}
+.day .was{display:block;margin-top:12px;font:12px/18px var(--mono);color:var(--dim)}
+.setup{list-style:none;margin:28px 0 0;padding:0;counter-reset:s}
+.setup li{counter-increment:s;display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line);color:var(--muted);font-size:15px;line-height:23px}
+.setup li::before{content:"0" counter(s);font:12px/23px var(--mono);color:var(--dim);flex:none}
+.setup li b{color:var(--fg);font-weight:500}
+.agent code{display:block;font:12px/18px var(--mono);color:var(--muted);margin:6px 0 8px}
+@media (max-width:860px){.day{grid-template-columns:minmax(0,1fr)} .top .nl{display:none}}
+.final{text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:72px 24px}
+.final h2{font-size:clamp(28px,3.2vw,42px);max-width:16em;margin:0 auto 14px}
+.final p{color:var(--muted);margin:0 auto;max-width:32em}
+.final .btns{justify-content:center;margin-top:28px}
+@media (max-width:860px){
+  .pain,.flow{grid-template-columns:minmax(0,1fr);gap:28px}
+  .bento{grid-template-columns:minmax(0,1fr)} .card.wide{grid-column:auto}
+  .agents,.trust ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trust li:nth-child(3){border-left:0} .trust li:nth-child(n+3){border-top:1px solid var(--line)}
+}
+
 @media (max-width:860px){
   section{padding:88px 0}
   .idea,.local{grid-template-columns:minmax(0,1fr);gap:28px}
@@ -131,15 +198,16 @@ footer a{color:var(--muted);text-decoration:none} footer a:hover{color:var(--fg)
   <canvas id="space" aria-hidden="true"></canvas>
   <div id="tags" aria-hidden="true"></div>
   <nav class="top" aria-label="Site">
-    <span></span>
+    <span class="nl"><a href="#day">a day in orbit</a><a href="#features">features</a><a href="#routines">routines</a><a href="#agents">agents</a><a href="#install">install</a></span>
     <a data-repo="" href="#">github ↗</a>
   </nav>
   <div class="copy" id="copy">
     <p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-21 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="3.8" fill="none" stroke="#7fee64" stroke-opacity=".35" stroke-width="1.6"/><circle cx="12" cy="12" r="4.8" fill="#7fee64"/><path d="M1.5 12a10.5 3.8 0 0 0 21 0" fill="none" stroke="#7fee64" stroke-width="1.6"/></g></svg>orbit</p>
-    <h1>Mission control for your coding agents.</h1>
-    <p class="sub">A menu-bar app for macOS that shows which Claude Code chats need you, and keeps you on one task.</p>
+    <h1>Every task. Every agent. One calm desk.</h1>
+    <p class="sub">Orbit is the workstation for developers who build with AI agents. Your agent chats, your to-dos and the asks from Slack, WhatsApp or Telegram land in one window, sorted by what needs you first. Close the other ten tabs.</p>
+    <p class="eyebrow-top"><span><b>●</b> works with Claude Code</span><span>Codex &amp; opencode next</span><span>free · MIT · 100% local</span></p>
     <div class="cmd"><code data-cmd="git clone {REPO} orbit &amp;&amp; cd orbit &amp;&amp; ./mac/build.sh --install"><span class="p">$ </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy install command">copy</button></div>
-    <div class="links"><a href="#film" id="filmlink">Watch the film ↓</a><a href="#install">Install steps</a></div>
+    <div class="links"><a href="#film" id="filmlink">Watch the 29s film ↓</a><a href="#features">What it does</a><a href="#install">Install steps</a></div>
   </div>
   <div class="legend" aria-hidden="true">demo data · planets = projects · moons = chats · <span class="w">●</span> waiting · <span class="g">●</span> working · comets = done today</div>
 </header>
@@ -153,34 +221,137 @@ footer a{color:var(--muted);text-decoration:none} footer a:hover{color:var(--fg)
     </video>
     <div class="cap"><span>Recorded in demo mode. Every project and chat is made up.</span><span id="dur"></span></div>
   </div>
+  <div class="wrap trust" aria-label="At a glance">
+    <ul>
+      <li><b>One window</b>tasks, agent chats and pings together</li>
+      <li><b>Zero setup per repo</b>reads what your agents already write</li>
+      <li><b>100% local</b>no account, no telemetry</li>
+      <li><b>Free &amp; open source</b>MIT licence</li>
+    </ul>
+  </div>
 </section>
 
-<section aria-label="What it does">
+<section aria-label="The problem">
+  <div class="wrap">
+    <div class="rule"></div>
+    <div class="pain">
+      <div class="txt">
+        <p class="eyebrow">sound familiar?</p>
+        <h2>Agents made you faster. They also gave you ten more windows.</h2>
+        <p class="lead">You run three agents in three terminals, keep your to-dos in another app, and Slack in a fourth. Orbit pulls it all onto one desk, ordered by what needs you first.</p>
+      </div>
+      <ul class="mess">
+        <li><i>!</i>An agent has waited 20 minutes for one approval.</li>
+        <li><i>?</i>Another one asked you a question an hour ago.</li>
+        <li><i>!</i>Yesterday's chat left 6 uncommitted files behind.</li>
+        <li><i>!</i>Three Slack asks for you, buried in threads.</li>
+        <li><i>!</i>Your to-do list knows none of this.</li>
+        <li class="ok"><i>●</i>Orbit shows all of it in one place, waiting-on-you first.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="day" aria-label="A day in Orbit">
+  <div class="wrap">
+    <div class="rule"></div>
+    <p class="eyebrow">a day in orbit</p>
+    <h2>Open it with your coffee. Close it when you ship.</h2>
+    <p class="lead">Orbit is built to be the one window you work from all day. Here is what that looks like.</p>
+    <ol class="day">
+      <li><time>09:00</time><b>Plan my day</b><span>Orbit reads your list, deadlines and yesterday's half-done chats, and puts three tasks in Now.</span><span class="was">instead of: re-reading five terminals</span></li>
+      <li><time>10:15</time><b>A Slack ask becomes a task</b><span>Your routine catches "can you check the API keys?" and it lands in Now with a link back to the thread.</span><span class="was">instead of: finding it again at 6pm</span></li>
+      <li><time>11:40</time><b>An agent needs you</b><span>The chat turns amber. Approve or answer inline, then go back to what you were doing.</span><span class="was">instead of: an agent idle for 40 minutes</span></li>
+      <li><time>14:00</time><b>Focus</b><span>One task, a timer and only the chats pinned to it. Everything else waits.</span><span class="was">instead of: tab-switching every 90 seconds</span></li>
+      <li><time>17:30</time><b>Nothing left behind</b><span>Chats with uncommitted changes are flagged before you leave. Finished tasks fly across the screen as comets.</span><span class="was">instead of: "what was I doing yesterday?"</span></li>
+      <li><time>friday</time><b>Weekly review</b><span>What you closed, what you opened, and tokens spent per project.</span><span class="was">instead of: guessing where the week went</span></li>
+    </ol>
+  </div>
+</section>
+
+<section id="features" aria-label="What it does">
   <div class="wrap">
     <div class="rule"></div>
     <div class="idea">
       <div class="txt">
-        <p class="eyebrow">01 · waiting on you</p>
-        <h2>Know who is waiting.</h2>
-        <p class="lead">Chats that need an approval or an answer surface first, marked <span class="w">amber</span>. Reply inline, without hunting for the right terminal.</p>
+        <p class="eyebrow">01 · every agent chat, one inbox</p>
+        <h2>Know who is waiting on you.</h2>
+        <p class="lead">Chats that need an approval or an answer come first, marked <span class="w">amber</span>. Then what's ready, what's working, and what you left behind with uncommitted changes. Reply inline, without hunting for the right terminal.</p>
       </div>
-      <img class="shot" src="home.png" width="2880" height="1800" loading="lazy" decoding="async" alt="Orbit's Home view: a task list on the left, running Claude Code chats on the right, one marked Needs approval.">
+      <img class="shot" src="home.png" width="2880" height="1800" loading="lazy" decoding="async" alt="Orbit's Home view: a task list on the left, running agent chats on the right, one marked Needs approval.">
     </div>
     <div class="idea flip">
       <div class="txt">
-        <p class="eyebrow">02 · focus</p>
-        <h2>One task at a time.</h2>
-        <p class="lead">Focus mode shows one task, a timer and only the chats for that task. Mark it done and the next one comes up.</p>
+        <p class="eyebrow">02 · a to-do list that fills itself</p>
+        <h2>Now, Next, Later. Mostly written for you.</h2>
+        <p class="lead">Tasks come in from your agent chats, your project docs, a quick brain dump, and your messages. Type three words and Orbit writes the task out. Pin chats to a task, then open Focus: one task, a timer and only the chats that belong to it.</p>
       </div>
       <img class="shot" src="focus.png" width="2880" height="1800" loading="lazy" decoding="async" alt="Focus mode: one task title, a 24:59 timer, Done and skip buttons, and the two chats linked to the task.">
     </div>
     <div class="idea">
       <div class="txt">
-        <p class="eyebrow">03 · space</p>
-        <h2>See the whole system.</h2>
-        <p class="lead">Projects are planets, chats are moons, finished tasks are comets. The pulsar beats with your activity.</p>
+        <p class="eyebrow">03 · a desk people ask about</p>
+        <h2>Built to be looked at.</h2>
+        <p class="lead">Projects are planets, chats are moons, finished tasks are comets, and the pulsar beats with your work. Leave it on a second screen and watch your day move. People will ask what it is.</p>
       </div>
       <div class="mini" id="mini"><canvas aria-hidden="true"></canvas><span class="k">one project · its chats as moons</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="routines" aria-label="Tasks from anywhere">
+  <div class="wrap">
+    <div class="rule"></div>
+    <div class="flow">
+      <div class="txt">
+        <p class="eyebrow">04 · tasks from anywhere</p>
+        <h2>Slack, WhatsApp, Telegram. If a routine can read it, Orbit can track it.</h2>
+        <p class="lead">Orbit is your inbox for work, wherever it shows up. Slack is built in: AI keeps only real asks aimed at you and promises you made, and "maybe" items wait for you to decide. WhatsApp, Telegram, email or any script can post to the same local address.</p>
+        <ol class="setup">
+          <li><span><b>Turn on Slack</b> in Orbit's Review → Settings.</span></li>
+          <li><span><b>Create a routine in Claude</b> with the Slack connector (or any app you read messages from).</span></li>
+          <li><span><b>Tell it where to send</b>: new messages go to Orbit's local address. That's it; asks show up as tasks.</span></li>
+        </ol>
+        <div class="srcs"><span class="on">Slack</span><span>WhatsApp</span><span>Telegram</span><span>Email</span><span>Any script</span></div>
+      </div>
+      <pre class="code" aria-label="Example: adding a task from a routine"><span class="c"># from any routine or script on your Mac</span>
+curl -X POST http://127.0.0.1:4321/api/task \
+  -H 'X-Console: 1' \
+  -d '{"title": <span class="s">"Reply to Priya about the API keys"</span>,
+       "lane": <span class="s">"now"</span>}'
+
+<span class="c"># Orbit never logs into your accounts.
+# Your routine reads; Orbit only receives.</span></pre>
+    </div>
+  </div>
+</section>
+
+<section aria-label="More in the box">
+  <div class="wrap">
+    <div class="rule"></div>
+    <p class="eyebrow">05 · the rest of your day</p>
+    <h2>Small helpers that add up.</h2>
+    <div class="bento">
+      <div class="card wide"><p class="k">plan my day</p><h3>Three tasks for Now, picked for you.</h3><p>Orbit looks at your list, your deadlines and the chats you left half-done, then moves the right three into Now with a one-line note for the day.</p></div>
+      <div class="card"><p class="k">break it down</p><h3>A 10-minute first step.</h3><p>Stuck on a big task? Get one small action you can start right now.</p></div>
+      <div class="card"><p class="k">brief me</p><h3>Back in a project in 30 seconds.</h3><p>Branch, uncommitted files, open chats and risks, in a short brief.</p></div>
+      <div class="card"><p class="k">review</p><h3>Your week at a glance.</h3><p>What you closed, what you opened, and tokens spent per project.</p></div>
+      <div class="card"><p class="k">repeat &amp; snooze</p><h3>Daily and weekly tasks.</h3><p>Repeating tasks come back on their own. Snoozed ones wait until tomorrow.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="agents" aria-label="Agents">
+  <div class="wrap">
+    <div class="rule"></div>
+    <p class="eyebrow">06 · any agent</p>
+    <h2>Not a Claude add-on. A desk for whichever agents you run.</h2>
+    <p class="lead">Every coding agent already writes its sessions to disk. Orbit reads them, read-only, so there is nothing to install in your repos: no plugin, no account, no API key. Each agent is one small adapter, so once Codex lands, Claude and Codex chats share one list.</p>
+    <div class="agents">
+      <div class="agent"><b>Claude Code</b><code>~/.claude</code><span class="live">● supported</span></div>
+      <div class="agent"><b>Codex CLI</b><code>~/.codex</code><span>next</span></div>
+      <div class="agent"><b>opencode</b><code>session files</code><span>next</span></div>
+      <div class="agent"><b>Yours?</b><code>one adapter</code><span><a data-repo="/issues" href="#">open an issue ↗</a></span></div>
     </div>
   </div>
 </section>
@@ -193,11 +364,11 @@ footer a{color:var(--muted);text-decoration:none} footer a:hover{color:var(--fg)
         <p class="eyebrow">privacy</p>
         <h2>Local by design.</h2>
         <ul class="facts">
-          <li><span>01</span>100% local</li>
-          <li><span>02</span>no telemetry</li>
-          <li><span>03</span>reads Claude Code's session files read-only</li>
-          <li><span>04</span>MIT licence</li>
-          <li><span>05</span>python stdlib + one Swift file</li>
+          <li><span>01</span>runs on your machine, on localhost</li>
+          <li><span>02</span>no account, no telemetry</li>
+          <li><span>03</span>reads agent session files read-only</li>
+          <li><span>04</span>never logs into Slack or any app</li>
+          <li><span>05</span>MIT licence, python stdlib + one Swift file</li>
         </ul>
         <p class="note">The only outside request is the Geist and DM Mono fonts from Google Fonts; without a connection, system fonts are used. Optional AI buttons call the <code>claude</code> CLI, exactly like running it yourself.</p>
       </div>
@@ -210,8 +381,8 @@ footer a{color:var(--muted);text-decoration:none} footer a:hover{color:var(--fg)
   <div class="wrap">
     <div class="rule"></div>
     <p class="eyebrow">install</p>
-    <h2>Build it from source.</h2>
-    <p class="lead">About a minute. No Xcode project, no package manager.</p>
+    <h2>On your desk in about a minute.</h2>
+    <p class="lead">No Xcode project, no package manager. Signed downloads are on the way.</p>
     <ol class="steps">
       <li><span class="n">01</span><div><div class="cmd"><code data-cmd="git clone {REPO} orbit &amp;&amp; cd orbit"><span class="p">$ </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy clone command">copy</button></div></div></li>
       <li><span class="n">02</span><div><div class="cmd"><code data-cmd="./mac/build.sh --install"><span class="p">$ </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy build command">copy</button></div><p>Builds Orbit.app and copies it to ~/Applications.</p></div></li>
@@ -219,10 +390,35 @@ footer a{color:var(--muted);text-decoration:none} footer a:hover{color:var(--fg)
     </ol>
     <div class="look">
       <h3>Just look around</h3>
-      <p>Made-up projects, chats and tasks. Reads nothing from ~/.claude and never calls Claude.</p>
+      <p>Made-up projects, chats and tasks. Reads nothing from your disk and never calls an AI.</p>
       <div class="cmd"><code data-cmd="python3 server.py --demo"><span class="p">$ </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy demo command">copy</button></div>
     </div>
-    <p class="req">Requires macOS 12+, Xcode Command Line Tools, Python 3.9+ (stdlib only) and Claude Code.</p>
+    <p class="req">Requires macOS 12+, Xcode Command Line Tools and Python 3.9+ (stdlib only). Agent features need Claude Code.</p>
+  </div>
+</section>
+
+<section aria-label="Questions">
+  <div class="wrap">
+    <div class="rule"></div>
+    <p class="eyebrow">questions</p>
+    <h2>Good questions.</h2>
+    <div class="faq">
+      <details><summary>Is Orbit only for Claude Code?</summary><p>Today Orbit reads Claude Code sessions. Codex CLI and opencode are next. The task list, focus mode and routines work on their own, whatever agent you use.</p></details>
+      <details><summary>Does my code or chat data leave my machine?</summary><p>No. Orbit runs on localhost and reads session files read-only. The optional AI buttons call your own <code>claude</code> CLI, the same as running it yourself.</p></details>
+      <details><summary>How do WhatsApp or Telegram messages become tasks?</summary><p>You set up a routine (in Claude, or any script) that reads those apps and posts tasks to Orbit's local address, as in the example above. Orbit only receives; it never logs into your accounts.</p></details>
+      <details><summary>Windows or Linux?</summary><p>macOS today. The core is a local web app, so a Windows version is planned.</p></details>
+      <details><summary>What does it cost?</summary><p>Nothing. Orbit is free and MIT-licensed. If it saves you time, a star on GitHub helps a lot.</p></details>
+    </div>
+  </div>
+</section>
+
+<section aria-label="Get Orbit">
+  <div class="wrap">
+    <div class="final">
+      <h2>Put your whole dev day in orbit.</h2>
+      <p>One desk for your tasks, your agents and your pings. Free, local and yours to change.</p>
+      <div class="btns"><a class="btn go" href="#install">Install Orbit</a><a class="btn" data-repo="" href="#">Star on GitHub ↗</a></div>
+    </div>
   </div>
 </section>
 </main>
@@ -230,7 +426,7 @@ footer a{color:var(--muted);text-decoration:none} footer a:hover{color:var(--fg)
 <footer>
   <div class="wrap">
     <nav aria-label="Footer"><a data-repo="" href="#">GitHub</a><a data-repo="/blob/main/LICENSE" href="#">MIT licence</a></nav>
-    <span>Unofficial. Not affiliated with or endorsed by Anthropic.</span>
+    <span>Unofficial. Not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.</span>
   </div>
 </footer>
 
@@ -480,7 +676,7 @@ if (!RM) new IntersectionObserver(es => { es[0].isIntersecting ? video.play().ca
 // ---------- scroll reveals: opacity + 8px, 400ms, once ----------
 if (!RM) {
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {rootMargin: "0px 0px -10% 0px"});
-  document.querySelectorAll("main .rule, main .txt, main .shot, main .mini, .local > *, #install .steps, #install .look").forEach(el => { el.classList.add("rv"); io.observe(el); });
+  document.querySelectorAll("main .rule, main .txt, main .shot, main .mini, .day, .setup, .local > *, #install .steps, #install .look, .mess, .bento, pre.code, .agents, .faq, .final").forEach(el => { el.classList.add("rv"); io.observe(el); });
 }
 </script>
 <script type="module">
