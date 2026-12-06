@@ -64,6 +64,34 @@ body.saver #odo{display:block}
 #legend .w{color:var(--amber)} #legend .g{color:var(--green)}
 body.focused #legend{right:min(380px,42vw)}
 @media (prefers-reduced-motion:reduce){#back{transition:none}#back.idle{opacity:1}#hint{animation-timing-function:step-end}}
+/* first run (?intro / ?tour): three story lines over the ignition, then tour cards that point at the scene */
+#tags,#legend{transition:opacity 1.4s}
+body.intro #tags,body.intro #legend,body.intro #back,body.intro #hint,body.intro #demotag{opacity:0 !important;visibility:hidden}
+#ob{position:fixed;inset:0;z-index:6;pointer-events:none}
+#ob[hidden],#ob [hidden]{display:none !important}
+#ob.block{pointer-events:auto}
+#ob .hl{position:absolute;left:24px;right:24px;bottom:16vh;margin:0 auto;max-width:26em;text-align:center;font:400 clamp(19px,2.3vw,30px)/1.4 var(--mono);letter-spacing:-.01em;color:var(--fg);opacity:0;transition:opacity .8s}
+#ob .hl.on{opacity:1}
+#ob .cur{display:inline-block;width:.56em;height:1.05em;margin-left:2px;vertical-align:-.15em;background:var(--green);animation:obblink 1s steps(1) infinite}
+@keyframes obblink{50%{opacity:0}}
+#ob .typing .cur{animation:none}  /* solid while typing, blinks when it stops */
+#ob .hl small{display:block;font:12px/16px var(--mono);letter-spacing:.3px;color:var(--green);margin-bottom:14px}
+#ob .skip{all:unset;pointer-events:auto;position:absolute;right:20px;bottom:18px;font:12px var(--mono);color:rgba(255,255,255,.4);cursor:pointer;transition:color .2s}
+#ob .skip:hover,#ob .skip:focus-visible{color:var(--fg)}
+#ob .ring{position:absolute;left:0;top:0;border-radius:50%;border:1px solid var(--green);box-shadow:0 0 0 4px rgba(127,238,100,.14);animation:obring 1.8s ease-in-out infinite;will-change:transform}
+@keyframes obring{50%{box-shadow:0 0 0 12px rgba(127,238,100,.03)}}
+#ob .card{pointer-events:auto;position:absolute;left:0;top:0;width:min(310px,calc(100vw - 32px));box-sizing:border-box;background:#121412;border:1px solid var(--line);border-radius:10px;padding:16px 18px;box-shadow:0 16px 48px rgba(0,0,0,.55);will-change:transform}
+#ob .card .k{font:11px/16px var(--mono);letter-spacing:.3px;color:var(--dim);margin:0 0 8px}
+#ob .card h3{font:500 15px/22px var(--mono);color:var(--fg);margin:0 0 6px;min-height:22px}
+#ob .card .b{font:14px/21px var(--sans);color:var(--muted);margin:0}
+#ob .card kbd{font:12px var(--mono);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:#1a1c1a}
+#panel.obhi{box-shadow:inset 0 0 0 1px var(--green),inset 0 0 40px rgba(127,238,100,.06);transition:box-shadow .3s}
+#ob .card b{color:var(--fg);font-weight:500}
+#ob .acts{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+#ob .acts button{all:unset;cursor:pointer;font:500 13px/18px var(--sans);padding:6px 12px;border-radius:6px}
+#ob .acts .sk{color:var(--dim);font-weight:400;padding-left:0} #ob .acts .sk:hover,#ob .acts .sk:focus-visible{color:var(--fg)}
+#ob .acts .nx{background:var(--green);color:#10120f} #ob .acts .nx:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#ob .hl,#tags,#legend{transition:none}#ob .ring,#ob .cur{animation:none}}
 </style>
 </head>
 <body>
@@ -76,6 +104,14 @@ body.focused #legend{right:min(380px,42vw)}
 <div id="hint">esc to go back</div>
 <div id="legend">inner = recent · size = tokens 7d · <span class="w">●</span> waiting · <span class="g">●</span> working · *~- done today</div>
 <div id="odo" aria-live="off"><b></b><small>tokens today</small></div>
+<div id="ob" hidden>
+  <p class="hl" data-text="Five agents. Ten windows. One of you."><small>orbit</small><span class="ty"></span><i class="cur"></i></p>
+  <p class="hl" data-text="Orbit pulls it all onto one calm desk."><span class="ty"></span><i class="cur"></i></p>
+  <p class="hl" data-text="Projects are planets. Agents are moons. Finished work flies by as comets."><span class="ty"></span><i class="cur"></i></p>
+  <button class="skip" type="button">skip intro ⏎</button>
+  <div class="ring" hidden></div>
+  <div class="card" role="dialog" aria-live="polite" hidden><p class="k"></p><h3></h3><p class="b"></p><div class="acts"><button class="sk" type="button">Skip tour</button><button class="nx" type="button">Next</button></div></div>
+</div>
 <script>
 const Q = new URLSearchParams(location.search), DESK = Q.has("desk"), SAVER = Q.has("saver");
 const RM = matchMedia("(prefers-reduced-motion: reduce)");
@@ -99,7 +135,10 @@ function resize() {
   GC = Math.ceil(W / CW); GR = Math.ceil(H / CH); chs = new Array(GC * GR); sty = new Int16Array(GC * GR).fill(-1); touched = [];
   makeStars(); if (!loop) draw();
 }
+// first-run intro (?intro): the scene and the pulsar fade in separately, the beams grow out of the core. All 1 otherwise
+let SCENE_A = 1, PULSE_A = 1, BEAM_K = 1, PZ = false, RAW = false;
 function put(x, y, ch, c, a) {
+  if (!RAW) a *= PZ ? PULSE_A : SCENE_A;
   if (a < .035) return;
   const col = Math.floor(x / CW), row = Math.floor(y / CH); if (col < 0 || row < 0 || col >= GC || row >= GR) return;
   const i = row * GC + col; if (sty[i] < 0) touched.push(i);
@@ -267,6 +306,7 @@ function draw() {
   for (let j = 0; j < nb; j++) { const t = hash(j + "b") * 2 * Math.PI + T * 2 * Math.PI / 900, f = 1.07 + (hash(j + "r") - .5) * .07;
     put(cx + Math.cos(t) * rx * f, cy + Math.sin(t) * ry * f, hash(j + "g") < .3 ? "," : ".", FG, (.12 + .14 * hash(j + "a")) * dimAll); }
   // pulsar v3: a white-hot point (1-2 cells + additive bloom), thin needle beams, faint dipole field loops, a char wave each beat. Night never dims it
+  PZ = true;
   const pd = focus?.kind === "pulsar" ? 1 : dimAll, toEdge = (dx, dy, f) => f / Math.hypot(dx / rx, dy / ry);  // distance from the centre to orbit-ellipse f along (dx, dy)
   const reachF = Math.max(.5, order[Math.min(2, order.length - 1)]?.ring ?? .5) + .06 + .08 * clamp(P.ratio, 0, 1.5);  // past the 3rd orbit; longer on a big day
   const bb = (.75 + .25 * Math.min(1, P.ratio)) * pd, step = Math.min(CW, CH) * .5;  // half-cell steps: no gaps on diagonals
@@ -274,7 +314,7 @@ function draw() {
     for (let j = 0; j < n; j++) { const l = j / n * 2 * Math.PI, r = L * CW * Math.sin(l) ** 2; if (r < CW * 1.5) continue;
       put(cx + Math.cos(theta + l) * r, cy + Math.sin(theta + l) * r * .9, ".", FG, .12 * pd); } }
   const beams = [];
-  for (const side of [0, Math.PI]) { const an = theta + side, dx = Math.cos(an), dy = Math.sin(an), qx = -dy, qy = dx, lc = lineCh(an), len = toEdge(dx, dy, reachF);
+  for (const side of [0, Math.PI]) { const an = theta + side, dx = Math.cos(an), dy = Math.sin(an), qx = -dy, qy = dx, lc = lineCh(an), len = toEdge(dx, dy, reachF) * BEAM_K;
     beams.push([dx, dy, len]);
     for (let s = CW * 1.5; s < len; s += step) { const f = s / len, fall = bb * (1 - f) ** .8, col = f < .12 ? CORE : f < .35 ? BEAM : GREEN, w = f * 1.6 * CW;  // needle: 1 cell → ~4 cells at the tip
       for (let o = CW * .9; o <= w; o += CW * .9) for (const sg of [-1, 1]) put(cx + dx * s + qx * o * sg, cy + dy * s + qy * o * sg, f < .4 ? ":" : ".", col, fall * .6 * (1 - o / (w + 1)));
@@ -286,6 +326,7 @@ function draw() {
   const cr = 3.5 * CW, flare = still ? 0 : clamp(1 - beat * (4 - 3 * P.act) / .12, 0, 1);  // flare: the first 120ms of each beat
   const core = [[cx - CW / 2, cy], [cx + CW / 2, cy]];  // 2 cells of pure white @
   for (const [x, y] of core) put(x, y, "@", CORE, pd);
+  PZ = false;
   hits.push(["pulsar", null, cx, cy, cr * 2]);
   // comets: tasks done today. Bright head, long tapered ion tail pointing away from the pulsar (curving back along the path), faint dust tail a few degrees off
   for (const c of comets.values()) {
@@ -336,11 +377,11 @@ function draw() {
   for (const [dx, dy, len] of beams) { const g = ctx.createLinearGradient(cx, cy, cx + dx * len, cy + dy * len);
     g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.12, "rgba(227,255,224,.7)"); g.addColorStop(.35, "rgba(127,238,100,.35)"); g.addColorStop(1, "rgba(127,238,100,0)");
     ctx.strokeStyle = g; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + dx * len, cy + dy * len);
-    for (const [lw, al] of [[3, .16], [1.2, .32]]) { ctx.lineWidth = lw; ctx.globalAlpha = al * bb; ctx.stroke(); } }
+    for (const [lw, al] of [[3, .16], [1.2, .32]]) { ctx.lineWidth = lw; ctx.globalAlpha = al * bb * PULSE_A; ctx.stroke(); } }
   const br = 8 * (1 + .8 * flare), rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, br);  // ~8px bloom, ×1.8 on the flare
   rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(.3, "rgba(255,255,255,.55)"); rg.addColorStop(.65, "rgba(227,255,224,.15)"); rg.addColorStop(1, "rgba(227,255,224,0)");
-  ctx.globalAlpha = pd; ctx.fillStyle = rg; ctx.fillRect(cx - br, cy - br, br * 2, br * 2);
-  ctx.fillStyle = "#fff"; for (const [x, y] of core) ctx.fillText("@", (Math.floor(x / CW) + .5) * CW, (Math.floor(y / CH) + .5) * CH);
+  ctx.globalAlpha = pd * PULSE_A; ctx.fillStyle = rg; ctx.fillRect(cx - br, cy - br, br * 2, br * 2);
+  if (PULSE_A > .5) { ctx.fillStyle = "#fff"; for (const [x, y] of core) ctx.fillText("@", (Math.floor(x / CW) + .5) * CW, (Math.floor(y / CH) + .5) * CH); }
   ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
 }
 
@@ -456,6 +497,168 @@ tod(); setInterval(() => { tod(); if (!loop && !document.hidden) draw(); }, 6000
 resize(); poll().then(run);
 document.fonts?.load(`7px "DM Mono"`).then(() => { if (!loop) draw(); }).catch(() => {});
 setInterval(() => { if (!document.hidden && !paused) poll(); }, DESK ? 10000 : 5000);
+
+// ---------- first run (?intro): a bright asteroid falls in, collapses and ignites into the pulsar while three lines tell the story,
+// the orbits draw in and your real system fades up around the same pulsar. Then a short tour that points at things. ?tour = tour only ----------
+if ((Q.has("intro") || Q.has("tour")) && !DESK && !SAVER) {
+  const ob = document.getElementById("ob"), hls = [...ob.querySelectorAll(".hl")], skipB = ob.querySelector(".skip");
+  const card = ob.querySelector(".card"), ring = ob.querySelector(".ring"), nx = card.querySelector(".nx");
+  const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+  const smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
+  const LINES = [[.7, 4.6], [6.8, 9.6], [10.5, 14.6]], MERGE = 13.4, END = 15.6;  // ≥ 0.9s apart: the fade is 0.8s, lines never overlap
+  // typewriter: ~32 characters a second, a beat after each sentence; driven by the intro clock, so skipping stays in sync
+  const typed = hls.map(el => { const s = el.dataset.text, at = []; let c = 0;
+    for (let j = 0; j < s.length; j++) { c += s[j - 1] === "." ? .32 : s[j - 1] === "," ? .14 : 1 / 32 + (hash(s + j) - .5) * .02; at.push(c); }
+    return {s, at, span: el.querySelector(".ty"), n: -1}; });
+  const typeLine = (k, secs) => { const L = typed[k]; let n = 0; while (n < L.at.length && L.at[n] <= secs) n++;
+    if (n !== L.n) { L.n = n; L.span.textContent = L.s.slice(0, n); hls[k].classList.toggle("typing", n < L.s.length); } };
+  const realDraw = draw;
+  let t0 = 0, introOn = Q.has("intro") && !RM.matches;
+  ob.hidden = false;
+  const goDesk = () => { location.href = "/?tour"; };
+  const skipAll = () => { post("/api/settings", {onboarded: true}).finally(() => { location.href = "/"; }); };
+
+  if (introOn) {
+    document.body.classList.add("intro"); ob.classList.add("block");
+    SCENE_A = 0; PULSE_A = 0; BEAM_K = 0;
+    const bz = (p, u) => [(1 - u) ** 2 * p[0][0] + 2 * (1 - u) * u * p[1][0] + u * u * p[2][0], (1 - u) ** 2 * p[0][1] + 2 * (1 - u) * u * p[1][1] + u * u * p[2][1]];
+    let glow = null;  // [x, y, radius, alpha] for the additive pass after the scene's own
+    draw = function introDraw() {
+      if (!t0) t0 = performance.now();
+      const t = (performance.now() - t0) / 1000, cx = W / 2, cy = H / 2, rx = W * .44, ry = H * .39;
+      hls.forEach((el, i) => { const on = t >= LINES[i][0] && t < LINES[i][1]; el.classList.toggle("on", on); if (on) typeLine(i, t - LINES[i][0] - .15); });
+      PULSE_A = t < 6 ? 0 : 1; BEAM_K = smooth((t - 6) / 2.8); SCENE_A = smooth((t - MERGE) / 2);
+      if (t >= MERGE) { document.body.classList.remove("intro"); ob.classList.remove("block"); skipB.hidden = true; }
+      RAW = true; glow = null;
+      const sa = smooth(t / 1.6) * (1 - SCENE_A);  // the intro's own sky, handed over to the scene's in the merge
+      for (const s of stars) put(s.x, s.y, s.ch, FG, sa * s.a * (.6 + .4 * Math.sin(T * 2 * Math.PI / s.per + s.ph)));
+      // the asteroid: a tumbling, cratered rock on an ease-out arc from the top-left into the centre. Behind it a straight hot streak
+      // along the path it actually took, and embers it sheds that stay where they fell, drift apart and cool (white → green → gone)
+      if (t < 6.05) {
+        const PATH = [[-.08 * W, .2 * H], [W * .18, -.04 * H], [cx, cy]], at = tt => bz(PATH, 1 - (1 - clamp((tt - .3) / 4.8, 0, 1)) ** 3);
+        let [x, y] = at(t); const [bx, by] = at(t - .03);
+        let vx = bx - x, vy = by - y; const vl = Math.hypot(vx, vy); if (vl > .01) { vx /= vl; vy /= vl; } else { vx = -.7; vy = -.7; }
+        const ig = clamp((t - 5) / 1, 0, 1), R = lerp(Math.max(7, 24 / CW), .6, ig ** 1.4) * CW, speed = 1 - clamp((t - .3) / 4.8, 0, 1);
+        if (ig > 0) { x += Math.sin(t * 71) * CW * .45 * ig; y += Math.cos(t * 53) * CH * .25 * ig; }
+        // embers: one born every 30ms where the rock was, then left behind
+        const DT = .012, now = Math.floor(t / DT);
+        for (let k = 0; k < 185; k++) { const b = (now - k) * DT, age = t - b; if (b < .35 || b > 5.2 || age > 2.2) continue;
+          const sd = Math.round(b * 1000), [ex, ey] = at(b), [qx, qy] = at(b - .02); let dx = qx - ex, dy = qy - ey; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+          const side = (hash(sd + "o") - .5) * 2 * (R * .5 + age * 22), back = hash(sd + "b") * age * 16;
+          const px = ex - dy * side + dx * back, py = ey + dx * side + dy * back + age * age * 5;
+          const flick = .55 + .45 * hash(sd + "f" + Math.floor(t * 14));
+          put(px, py, age < .2 ? "*" : age < .55 ? "+" : age < 1.1 ? ":" : ".", age < .3 ? CORE : age < .8 ? BEAM : GREEN, (1 - age / 2.2) ** 1.6 * flick); }
+        // hot streak: the last half second of the real path, a thin bright line that tapers
+        const span = .8 * (.3 + .7 * speed) * (1 - ig);
+        for (let s = .01; s < span; s += .006) { const f = s / span, [px, py] = at(t - s), [rx2, ry2] = at(t - s - .01), an = Math.atan2(py - ry2, px - rx2);
+          put(px, py, f < .4 ? lineCh(an) : f < .7 ? ":" : ".", f < .2 ? CORE : f < .5 ? BEAM : GREEN, (1 - f) ** 1.4);
+          if (f < .3) for (const o of [-.9, .9]) put(px - vy * o * CW, py + vx * o * CW, ":", BEAM, .5 * (1 - f / .3)); }
+        // the rock: lumpy outline that turns as it tumbles, lit from its hot leading edge, three craters
+        const spin = t * 1.7, Lx = -vx * .55, Ly = -vy * .55, Lz = .63, cr = [[.35, -.2, .32], [-.3, .3, .26], [.05, .45, .2]];
+        let cells = 0;
+        for (let r = Math.floor((y - R * 1.3) / CH); r <= Math.floor((y + R * 1.3) / CH); r++) for (let c = Math.floor((x - R * 1.3) / CW); c <= Math.floor((x + R * 1.3) / CW); c++) {
+          const px = (c + .5) * CW, py = (r + .5) * CH, nx = (px - x) / R, ny = (py - y) / R, a = Math.atan2(ny, nx);
+          const rr = 1 + .17 * Math.sin(3 * a + spin) + .09 * Math.sin(5 * a - spin * 1.3) + .05 * Math.sin(9 * a + 1), d = Math.hypot(nx, ny) / rr; if (d > 1) continue;
+          const nz = Math.sqrt(1 - d * d), ux = nx / rr, uy = ny / rr, lam = Math.max(0, ux * Lx + uy * Ly + nz * Lz);
+          let pit = 0; for (const [ox, oy, s] of cr) { const qx = ox * Math.cos(spin) - oy * Math.sin(spin), qy = ox * Math.sin(spin) + oy * Math.cos(spin), q = Math.hypot(ux - qx, uy - qy) / s; if (q < 1) pit = Math.max(pit, (1 - q) * .55); }
+          const v = clamp((.18 + .82 * lam) * (1 - pit) + .25 * ig, 0, 1), k = clamp(Math.round(v ** 1.2 * N), 1, N);
+          put(px, py, RAMP[k], v > .72 ? CORE : v > .45 ? BEAM : GREY, .35 + .65 * v); cells++; }
+        if (!cells) put(x, y, "@", CORE, 1);
+        glow = [x - vx * R * .6, y - vy * R * .6, 14 + R * 1.6 + 70 * ig ** 2, .36 + .64 * ig];  // glow sits on the hot leading edge
+      }
+      // ignition: a flash and one fast shockwave, then the pulsar takes over (the scene's own, beams growing out of the core)
+      const k = (t - 6) / 1.4;
+      if (k > 0 && k < 1) { const f = .04 + k * 1.15, n = Math.round(2 * Math.PI * Math.hypot(rx, ry) * f / Math.SQRT2 / (CW * 1.1));
+        for (const [ff, ch, m] of [[f, "#=-:."[Math.min(4, Math.floor(k * 5))], 1], [f - .02, ":", .5]]) for (let j = 0; j < n; j++) { const a = j / n * 2 * Math.PI;
+          put(cx + Math.cos(a) * rx * ff, cy + Math.sin(a) * ry * ff, ch, k < .2 ? CORE : k < .45 ? BEAM : GREEN, (1 - k) ** 1.4 * m); } }
+      // orbits draw in one by one, then hand over to the scene's own
+      const rings = order.length ? order.map(p => p.ring) : [.32, .55, .78, 1];
+      rings.forEach((rg, i) => { const sw = smooth((t - 9.7 - i * .2) / 1.5); if (!sw) return;
+        const n = Math.round(2 * Math.PI * Math.hypot(rx, ry) * rg / 12 / Math.SQRT2);
+        for (let j = 0; j < n * sw; j++) { const a = -Math.PI / 2 + j / n * 2 * Math.PI; put(cx + Math.cos(a) * rx * rg, cy + Math.sin(a) * ry * rg, "·", FG, .16 * (1 - SCENE_A)); } });
+      RAW = false;
+      realDraw();
+      // additive light: the asteroid's glow, the ignition flash
+      ctx.globalCompositeOperation = "lighter";
+      if (glow) { const [x, y, r, a] = glow, g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(.35, "rgba(227,255,224,.4)"); g.addColorStop(1, "rgba(127,238,100,0)");
+        ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+      const fk2 = (t - 6) / .9;
+      if (fk2 > 0 && fk2 < 1) { const r = Math.max(W, H) * (.15 + .6 * fk2), g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.2, "rgba(227,255,224,.5)"); g.addColorStop(1, "rgba(127,238,100,0)");
+        ctx.globalAlpha = .85 * (1 - fk2) ** 2; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+      if (t >= END) endIntro();
+    };
+    const skipTo = s => { t0 = performance.now() - s * 1000; };
+    skipB.onclick = () => skipTo(MERGE);
+    addEventListener("keydown", e => {
+      if (!introOn) return;
+      if (["Escape", "Enter", " "].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); skipTo(Math.max(MERGE, (performance.now() - t0) / 1000)); }
+    }, true);
+  } else { skipB.hidden = true; }
+
+  function endIntro() {
+    introOn = false; draw = realDraw; SCENE_A = PULSE_A = BEAM_K = 1;
+    document.body.classList.remove("intro"); ob.classList.remove("block"); skipB.hidden = true; hls.forEach(el => el.classList.remove("on"));
+    tour();
+  }
+
+  // ---------- the tour: a card next to what it explains, a ring on the thing itself ----------
+  let steps = [], i = -1, ticking = false;
+  function tour() {
+    const pl = order[0];
+    steps = [
+      {at: () => [W / 2, H / 2, 22], t: "This is your day.", b: "The pulsar beats faster when your agents are busy, and its beams light up the projects they sweep past."},
+      pl && {at: () => [pl.x, pl.y, pl.R + 12], t: "Every project is a planet.", b: "Bigger means more tokens this week, closer in means more recent. Click it to look inside.", until: () => focus?.kind === "planet" && fdir},
+      pl && {at: "panel", skip: () => !(focus?.kind === "planet" && fdir), until: () => !(focus?.kind === "planet" && fdir), t: "Inside a project.",
+        b: "On the right: its goal, tokens this week, its chats, what's next and what you finished today. <b>Focus on this</b> starts a focus session on its top task. <kbd>esc</kbd> zooms back out."},
+      pl && pl.moons.length && {at: () => { const h = hits.find(h => h[0] === "moon" && pl.moons.includes(h[1])) || hits.find(h => h[0] === "moon"); return h && [h[2], h[3], h[4] + 8]; },
+        t: "Moons are your agent chats.", b: "Amber means a chat is waiting on you, green means it's working. Click a moon to jump straight into that chat."},
+      {at: null, t: "Comets are finished tasks.", b: "Finish something and it flies across the sky. A good day leaves plenty of them."},
+      {at: null, t: "Now, your desk.", b: `Press <kbd>esc</kbd> to go to your desk, where you'll spend most of your day. The planet in its sidebar brings you back here.`, last: true},
+    ].filter(Boolean);
+    card.querySelector(".sk").onclick = skipAll;
+    nx.onclick = () => steps[i]?.last ? goDesk() : show(i + 1);
+    addEventListener("keydown", e => {
+      if (i < 0) return;
+      if (e.key === "Escape" && !(focus && fdir)) { e.preventDefault(); e.stopImmediatePropagation(); goDesk(); }
+      else if (e.key === "Enter" && !e.target.closest?.("#panel")) { e.preventDefault(); e.stopImmediatePropagation(); nx.click(); }  // before the space view's own Enter (= zoom into a planet)
+    }, true);
+    show(0);
+  }
+  function show(n) {
+    i = n; const s = steps[i]; if (!s) return goDesk();
+    if (s.skip?.()) return show(n + 1);
+    panel.classList.toggle("obhi", s.at === "panel");
+    card.hidden = false;
+    const main = steps.filter(x => !x.skip), m = main.indexOf(s);  // the panel card is a bonus: it only shows if you clicked the planet
+    card.querySelector(".k").textContent = m >= 0 ? `${m + 1} / ${main.length}` : `${steps.slice(0, i).filter(x => !x.skip).length} / ${main.length} · inside`;
+    typeInto(card.querySelector("h3"), s.t); card.querySelector(".b").innerHTML = s.b;
+    nx.textContent = s.last ? "Go to my desk" : "Next"; nx.focus({preventScroll: true});
+    if (!ticking) { ticking = true; requestAnimationFrame(place); }
+  }
+  let typeT = 0;
+  function typeInto(el, s) {  // card titles type in too (reduced motion: all at once)
+    clearInterval(typeT); if (RM.matches) return (el.textContent = s);
+    let n = 0; el.innerHTML = `<span></span><i class="cur"></i>`; const sp = el.firstChild, cur = el.lastChild;
+    typeT = setInterval(() => { sp.textContent = s.slice(0, ++n); if (n >= s.length) { clearInterval(typeT); setTimeout(() => cur.remove(), 900); } }, 28);
+  }
+  function place() {  // follows moving planets and moons every frame
+    const s = steps[i]; if (!s) return (ticking = false);
+    if (s.until?.()) { show(i + 1); }
+    const at = steps[i]?.at, tgt = typeof at === "function" ? at() : null, cw = card.offsetWidth, ch = card.offsetHeight, right = W - (focus && fdir ? PW() : 0) - 16;
+    let x, y;
+    if (at === "panel") { ring.hidden = true; x = right - cw - 8; y = 72; }  // next to the panel it explains
+    else if (tgt) {
+      const [tx, ty, r] = tgt; ring.hidden = false; ring.style.width = ring.style.height = 2 * r + "px"; ring.style.transform = `translate(${tx - r}px, ${ty - r}px)`;
+      x = tx + r + 18 + cw < right ? tx + r + 18 : tx - r - 18 - cw; y = ty - ch / 2;
+    } else { ring.hidden = true; x = (right + 16 - cw) / 2; y = H - ch - 64; }
+    card.style.transform = `translate(${Math.round(clamp(x, 16, right - cw))}px, ${Math.round(clamp(y, 16, H - ch - 16))}px)`;
+    requestAnimationFrame(place);
+  }
+  if (!introOn) { const wait = () => S ? tour() : setTimeout(wait, 100); wait(); }
+}
 </script>
 </body>
 </html>

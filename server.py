@@ -566,7 +566,7 @@ def env_info(data):
     """What the page needs to explain itself: demo tag, Claude Code missing, CLI missing, opt-in settings."""
     desk = any(os.path.isdir(os.path.join(d, "claude-code-sessions")) for d in DESK_DIRS)
     return {"demo": DEMO, "claude": {"found": DEMO or os.path.isdir(CLAUDE_DIR) or desk, "cli": DEMO or bool(CLAUDE_BIN)},
-            "settings": {"slack": bool(data.get("settings", {}).get("slack"))}}
+            "settings": {k: bool(data.get("settings", {}).get(k)) for k in ("slack", "onboarded")}}
 
 
 # ---------- demo mode: fictional projects / chats / tasks; reads nothing from ~/.claude, writes only to DATA_DIR (a temp dir) ----------
@@ -1478,7 +1478,7 @@ class App(BaseHTTPRequestHandler):
             with lock:
                 data = load()
                 st = data.setdefault("settings", {})
-                for k in ("slack",):
+                for k in ("slack", "onboarded"):  # onboarded: the first-run intro + tour was seen or skipped
                     if k in b: st[k] = bool(b[k])
                 save(data)
             return {"ok": True}

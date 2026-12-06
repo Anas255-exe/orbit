@@ -163,7 +163,7 @@ if (into > 8000) { const w = cyc - into + 1500; console.log(`\nwaiting ${Math.ro
 // the server caches state for a few seconds: wait until it actually serves the question
 const asking = async () => (await (await fetch(BASE + "/api/state")).json()).sessions.some(s => s.title.startsWith("Fix cart total rounding") && s.group === "waiting");
 for (let i = 0; i < 60 && !(await asking()); i++) await sleep(500);
-const home = await openTab(`${BASE}/`);
+const home = await openTab(`${BASE}/?nointro`);
 const sid = await evalIn(home, `(S?.sessions.find(s => s.title.startsWith("Fix cart total rounding") && s.group === "waiting") || {}).id`);
 if (!sid) throw new Error("the cart-rounding chat is not waiting: " + await evalIn(home, `JSON.stringify([location.href, document.hidden, S && S.now, S && S.sessions.map(s => s.group + ":" + s.title.slice(0, 20))])`));
 cur.o = 1; fade = 1; await use(home);

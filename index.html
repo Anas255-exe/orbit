@@ -464,6 +464,17 @@ body.widget .toast{left:12px;right:12px;bottom:12px;transform:none;text-align:ce
 @keyframes draw{to{stroke-dashoffset:0}}
 .trow.ticking .t{text-decoration-color:var(--muted);color:var(--muted)}
 .trow.going{opacity:0;height:0!important;overflow:hidden;transition:opacity var(--t-fast),height var(--t-mid) var(--ease-out)}
+/* first-run desk tour (?tour): the rest of the page dims around one thing, a card says what it's for */
+#tspot{position:fixed;left:0;top:0;z-index:60;border-radius:10px;box-shadow:0 0 0 9999px rgba(5,6,5,.62),0 0 0 1px var(--accent);pointer-events:none;transition:transform .35s var(--ease-out),width .35s var(--ease-out),height .35s var(--ease-out)}
+#tcard{position:fixed;left:0;top:0;z-index:61;width:min(310px,calc(100vw - 32px));box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;box-shadow:0 16px 48px rgba(0,0,0,.55);transition:transform .35s var(--ease-out)}
+#tcard .k{font:11px/16px var(--mono);letter-spacing:.3px;color:var(--dim);margin:0 0 8px}
+#tcard h3{font:500 15px/22px var(--mono);margin:0 0 6px;min-height:22px}
+#tcard .cur{display:inline-block;width:.56em;height:1.05em;margin-left:2px;vertical-align:-.15em;background:var(--accent);animation:tblink 1s steps(1) infinite}
+@keyframes tblink{50%{opacity:0}}
+#tcard p.b{font-size:14px;line-height:21px;color:var(--muted);margin:0}
+#tcard kbd{font:12px var(--mono);border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:var(--raised)}
+#tcard .acts{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+#tcard .acts .x{color:var(--dim);font-size:13px} #tcard .acts .x:hover{color:var(--fg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -504,6 +515,7 @@ let S = null, view = "home", filter = "all", openProject = null, briefs = {};
 try { view = localStorage.getItem("view") || "home"; } catch {}
 view = new URLSearchParams(location.search).get("v") || view;
 view = {today: "home", sessions: "home", tasks: "board"}[view] || view;
+if (new URLSearchParams(location.search).has("tour")) view = "home";  // the desk tour starts on Home
 // project lens: one project at a time filters Home and Board (Review and the dropdown ignore it); persists across reloads
 let lens = null, railAll = false, laterOpen = false, goalEdit = false;
 try { lens = localStorage.getItem("lens") || null; } catch {}
@@ -550,7 +562,7 @@ async function refresh(bg) {
       const pos = new Map(S.sessions.map((s, i) => [s.id, i]));
       next.sessions.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
     }
-    down = false; S = next; render(); focusHook?.();
+    down = false; S = next; render(); focusHook?.(); onboard();
   }
   catch (e) { down = true; if (MINI) return render(); toast("Can't reach Orbit's server. Quit and reopen Orbit.", true); }
 }
@@ -1008,7 +1020,8 @@ const V = {
         ${R.tokens.length ? `<div class="list">${R.tokens.map(([n, v]) => `<div class="row"><span class="t">${esc(n)}</span>
           <span class="tbar"><i style="width:${v / tmax * 100}%"></i></span><span class="meta">${fmt(v)}</span></div>`).join("")}</div>` : `<div class="empty">No usage this week.</div>`}</section>
       <section><h2>Settings</h2><div class="list"><div class="row"><span class="t">Slack → tasks <span class="meta">${S.settings?.slack ? "on" : "off"}</span></span>
-        <button class="mini" data-slackset="${S.settings?.slack ? 0 : 1}" data-log="settings.slack">${S.settings?.slack ? "turn off" : "turn on"}</button></div></div>
+        <button class="mini" data-slackset="${S.settings?.slack ? 0 : 1}" data-log="settings.slack">${S.settings?.slack ? "turn off" : "turn on"}</button></div>
+        <div class="row"><span class="t">Intro and tour <span class="meta">the first-run story</span></span><a class="mini" href="/?space&amp;intro" data-log="settings.intro">replay</a></div></div>
         <div class="quiet">Off by default. When on, Orbit accepts Slack messages that a Claude routine you set up (with the Slack connector) posts to <code>/api/slack-ingest</code>; Haiku keeps only asks aimed at you and promises you made. Orbit itself never reads Slack.</div></section>
       ${usagePanel()}`;
   },
@@ -1847,6 +1860,61 @@ setInterval(() => { if (!document.hidden && !$("#pal-bg") && !menuFor && !/INPUT
 $("main").addEventListener("scroll", depth, {passive: true});  // only keeps the max; logged once on leave
 let wasNarrow = innerWidth < 1100;
 addEventListener("resize", () => { if ((innerWidth < 1100) !== wasNarrow) { wasNarrow = !wasNarrow; render(); } else if (S && !MINI) fitPlanet(); });
+
+// ---------- first run: new people go to the intro (space view, ?intro); it ends here with ?tour, a short tour of the desk ----------
+let onboarded = false;
+function onboard() {
+  if (onboarded || !S || MINI) return; onboarded = true;
+  const q = new URLSearchParams(location.search);
+  if (q.has("tour")) return setTimeout(deskTour, 400);
+  if (!S.settings?.onboarded && !q.has("nointro") && !q.has("focus") && !q.has("v") && !q.has("p")) location.replace("/?space&intro");
+}
+function markOnboarded() { fetch("/api/settings", {method: "POST", headers: {"Content-Type": "application/json", "X-Console": "1"}, body: JSON.stringify({onboarded: true})}).catch(() => {}); }
+function deskTour() {
+  history.replaceState(null, "", "/");
+  const K = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl+K";
+  const vis = el => el && !el.hidden && el.offsetParent !== null && el.getBoundingClientRect().width > 0 ? el : null;
+  const steps = [
+    {el: () => vis($(".claude")), t: "Your agents, sorted by who needs you.", b: "Chats waiting for an approval or an answer come first, in amber. Reply right here, without hunting for the right window."},
+    {el: () => vis($(".addbox")), t: "Add a task in plain words.", b: "Press <kbd>/</kbd> from anywhere, type, then Enter. Tasks from your chats, docs and Slack land here too."},
+    {el: () => vis($("[data-fpick]")), t: "Focus on one thing.", b: "Pick a task, start the timer, and see only the chats that belong to it."},
+    {el: () => vis($('.nav[data-v="review"]')), t: "Review and settings.", b: "Your week and your token use. Turn on Slack → tasks in Settings here."},
+    {el: () => vis($("#open-pal")), t: "Jump anywhere.", b: `<kbd>${K}</kbd> opens any task, chat or project.`},
+    {el: () => vis($("#planet")), t: "Your desk, in space.", b: "Click this planet anytime to open the space view. That's the tour. Enjoy the calm.", last: true},
+  ].filter(s => s.el());
+  if (!steps.length) return markOnboarded();
+  const spot = Object.assign(document.createElement("div"), {id: "tspot"}), card = Object.assign(document.createElement("div"), {id: "tcard"});
+  card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  document.body.append(spot, card);
+  let i = 0, typeT = 0;
+  const end = () => { clearInterval(typeT); markOnboarded(); spot.remove(); card.remove(); removeEventListener("keydown", key, true); removeEventListener("resize", place); removeEventListener("scroll", place, true); };
+  function place() {
+    const s = steps[i], r = s.el()?.getBoundingClientRect(); if (!r) return;
+    const pad = 6, W = innerWidth, H = innerHeight, cw = card.offsetWidth, ch = card.offsetHeight;
+    Object.assign(spot.style, {width: r.width + pad * 2 + "px", height: Math.min(r.height, H - 32) + pad * 2 + "px", transform: `translate(${r.left - pad}px, ${Math.max(8, r.top - pad)}px)`});
+    let x = r.right + 20, y = r.top;
+    if (x + cw > W - 16) { x = r.left - 20 - cw; }
+    if (x < 16) { x = Math.min(W - cw - 16, Math.max(16, r.left)); y = r.bottom + 16 + ch > H - 16 ? r.top - ch - 16 : r.bottom + 16; }
+    card.style.transform = `translate(${Math.round(Math.max(16, x))}px, ${Math.round(Math.min(Math.max(16, y), H - ch - 16))}px)`;
+  }
+  function show(n) {
+    i = n; const s = steps[i]; if (!s) return end();
+    card.innerHTML = `<p class="k">desk tour · ${i + 1} / ${steps.length}</p><h3><span></span><i class="cur"></i></h3><p class="b">${s.b}</p>
+      <div class="acts"><button class="x" data-tx>${s.last ? "" : "Skip tour"}</button><button class="btn primary" data-tn>${s.last ? "Done" : "Next"}</button></div>`;
+    const sp = card.querySelector("h3 span"), cur = card.querySelector("h3 .cur"); let typed = 0; clearInterval(typeT);  // the title types in, like the intro
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { sp.textContent = s.t; cur.remove(); }
+    else typeT = setInterval(() => { sp.textContent = s.t.slice(0, ++typed); if (typed >= s.t.length) { clearInterval(typeT); setTimeout(() => cur.remove(), 900); } }, 28);
+    card.querySelector("[data-tn]").onclick = () => show(i + 1);
+    card.querySelector("[data-tx]").onclick = end;
+    if (s.last) $("#planet").addEventListener("click", markOnboarded, {once: true});
+    const r = s.el().getBoundingClientRect();
+    if (r.top < 8 || r.bottom > innerHeight - 8) s.el().scrollIntoView({block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+    place(); card.querySelector("[data-tn]").focus({preventScroll: true});
+  }
+  const key = e => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); end(); } };
+  addEventListener("keydown", key, true); addEventListener("resize", place); addEventListener("scroll", place, {capture: true, passive: true});  // capture: <main> scrolls, not the window
+  show(0);
+}
 </script>
 </body>
 </html>

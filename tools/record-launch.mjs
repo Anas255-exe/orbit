@@ -172,7 +172,7 @@ const [REPLY, DOING] = /round tax/i.test(q.lastSaid) ? ["Yes, round tax on the t
   : /draft them/i.test(q.lastSaid) ? ["Yes, draft them from the docstrings", "Editing openapi.yaml"] : ["Yes, go ahead", "Working"];
 
 // ---------- 3. Home: punched in on the waiting chat; reply; it flips to working ----------
-const home = await openTab(`${BASE}/`);
+const home = await openTab(`${BASE}/?nointro`);
 await use(home);
 // freeze the page's own polling so a demo status drift can't swap the cards mid-shot; the reply's server round trip still happens
 await evalIn(home, `refresh = async () => render(); 1`);
