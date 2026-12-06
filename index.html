@@ -495,7 +495,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rel = ms => { if (!ms) return "—"; const m = Math.round((Date.now() - ms) / 60000);
   return m < 1 ? "now" : m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d"; };
-const base = p => (p || "").split("/").pop();
+const base = p => (p || "").split(/[\\/]/).pop();
 const pname = k => (S && S.projects.find(p => p.path === k)?.name) || base(k).replace(/^(name|group):/, "");
 
 let down = false, openChip = null, recentAll = false;

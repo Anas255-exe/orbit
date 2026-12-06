@@ -153,6 +153,12 @@ pre.code .c{color:var(--dim)} pre.code .s{color:var(--green)}
 .faq details[open] summary::after{content:"–"}
 .faq p{color:var(--muted);font-size:15px;line-height:24px;margin:10px 0 0;max-width:40em}
 .top .nl{display:flex;gap:22px}
+.ask-k{font:12px/16px var(--mono);color:var(--muted);margin:0 0 8px}
+.cmd.ask code{white-space:normal;overflow-wrap:anywhere;line-height:22px;padding:4px 0;font-size:13px}
+.os{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:32px}
+.os h3{font-weight:500;font-size:16px;margin:0 0 4px}
+.os .steps{margin-top:12px}
+@media (max-width:860px){.os{grid-template-columns:minmax(0,1fr)}}
 .day{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .day li{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px 20px 22px}
 .day time{display:block;font:12px/16px var(--mono);color:var(--green);margin-bottom:10px}
@@ -205,9 +211,10 @@ pre.code .c{color:var(--dim)} pre.code .s{color:var(--green)}
     <p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-21 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="3.8" fill="none" stroke="#7fee64" stroke-opacity=".35" stroke-width="1.6"/><circle cx="12" cy="12" r="4.8" fill="#7fee64"/><path d="M1.5 12a10.5 3.8 0 0 0 21 0" fill="none" stroke="#7fee64" stroke-width="1.6"/></g></svg>orbit</p>
     <h1>Every task. Every agent. One calm desk.</h1>
     <p class="sub">Orbit is the workstation for developers who build with AI agents. Your agent chats, your to-dos and the asks from Slack, WhatsApp or Telegram land in one window, sorted by what needs you first. Close the other ten tabs.</p>
-    <p class="eyebrow-top"><span><b>●</b> works with Claude Code</span><span>Codex &amp; opencode next</span><span>free · MIT · 100% local</span></p>
-    <div class="cmd"><code data-cmd="git clone {REPO} orbit &amp;&amp; cd orbit &amp;&amp; ./mac/build.sh --install"><span class="p">$ </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy install command">copy</button></div>
-    <div class="links"><a href="#film" id="filmlink">Watch the 29s film ↓</a><a href="#features">What it does</a><a href="#install">Install steps</a></div>
+    <p class="eyebrow-top"><span><b>●</b> works with Claude Code</span><span>macOS &amp; Windows</span><span>free · MIT · 100% local</span></p>
+    <p class="ask-k">Install with your agent: paste this into Claude Code, Codex or Cursor</p>
+    <div class="cmd ask"><code data-cmd="Install Orbit on this computer by following {REPO}/blob/main/INSTALL.md. Only touch the folders it lists, and tell me what you ran."><span class="t"></span></code><button class="cp" type="button" aria-label="Copy install prompt">copy</button></div>
+    <div class="links"><a href="#film" id="filmlink">Watch the 29s film ↓</a><a href="#features">What it does</a><a href="#install">Install by hand</a></div>
   </div>
   <div class="legend" aria-hidden="true">demo data · planets = projects · moons = chats · <span class="w">●</span> waiting · <span class="g">●</span> working · comets = done today</div>
 </header>
@@ -382,18 +389,31 @@ curl -X POST http://127.0.0.1:4321/api/task \
     <div class="rule"></div>
     <p class="eyebrow">install</p>
     <h2>On your desk in about a minute.</h2>
-    <p class="lead">No Xcode project, no package manager. Signed downloads are on the way.</p>
-    <ol class="steps">
-      <li><span class="n">01</span><div><div class="cmd"><code data-cmd="git clone {REPO} orbit &amp;&amp; cd orbit"><span class="p">$ </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy clone command">copy</button></div></div></li>
-      <li><span class="n">02</span><div><div class="cmd"><code data-cmd="./mac/build.sh --install"><span class="p">$ </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy build command">copy</button></div><p>Builds Orbit.app and copies it to ~/Applications.</p></div></li>
-      <li><span class="n">03</span><div><kbd aria-label="Control Option Space">⌃⌥Space</kbd><p>Or click the menu-bar icon.</p></div></li>
-    </ol>
+    <p class="lead">The easy way: let your agent do it. It reads <a data-repo="/blob/main/INSTALL.md" href="#">INSTALL.md</a>, checks what your machine needs, asks before installing anything, and tells you what it ran.</p>
+    <div class="cmd ask" style="margin-top:24px;max-width:760px"><code data-cmd="Install Orbit on this computer by following {REPO}/blob/main/INSTALL.md. Only touch the folders it lists, and tell me what you ran."><span class="t"></span></code><button class="cp" type="button" aria-label="Copy install prompt">copy</button></div>
+    <div class="os">
+      <div>
+        <h3>macOS, by hand</h3>
+        <ol class="steps">
+          <li><span class="n">01</span><div><div class="cmd"><code data-cmd="git clone {REPO} orbit &amp;&amp; cd orbit"><span class="p">$ </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy clone command">copy</button></div></div></li>
+          <li><span class="n">02</span><div><div class="cmd"><code data-cmd="./mac/build.sh --install"><span class="p">$ </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy build command">copy</button></div><p>Builds Orbit.app into ~/Applications.</p></div></li>
+          <li><span class="n">03</span><div><kbd aria-label="Control Option Space">⌃⌥Space</kbd><p>Or click the menu-bar icon.</p></div></li>
+        </ol>
+      </div>
+      <div>
+        <h3>Windows, one line</h3>
+        <ol class="steps">
+          <li><span class="n">01</span><div><div class="cmd"><code data-cmd="irm https://raw.githubusercontent.com/Anas255-exe/orbit/main/windows/get.ps1 | iex"><span class="p">&gt; </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy Windows install command">copy</button></div><p>Paste into PowerShell. No Git needed; it offers to install Python if you don't have it.</p></div></li>
+          <li><span class="n">02</span><div><kbd aria-label="Control Alt O">Ctrl+Alt+O</kbd><p>Or search "Orbit" in Start.</p></div></li>
+        </ol>
+      </div>
+    </div>
     <div class="look">
       <h3>Just look around</h3>
       <p>Made-up projects, chats and tasks. Reads nothing from your disk and never calls an AI.</p>
       <div class="cmd"><code data-cmd="python3 server.py --demo"><span class="p">$ </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy demo command">copy</button></div>
     </div>
-    <p class="req">Requires macOS 12+, Xcode Command Line Tools and Python 3.9+ (stdlib only). Agent features need Claude Code.</p>
+    <p class="req">macOS 12+ with Xcode Command Line Tools, or Windows 10/11 with Edge or Chrome. Python 3.9+ (stdlib only) on both. Agent features need Claude Code.</p>
   </div>
 </section>
 
@@ -406,7 +426,8 @@ curl -X POST http://127.0.0.1:4321/api/task \
       <details><summary>Is Orbit only for Claude Code?</summary><p>Today Orbit reads Claude Code sessions. Codex CLI and opencode are next. The task list, focus mode and routines work on their own, whatever agent you use.</p></details>
       <details><summary>Does my code or chat data leave my machine?</summary><p>No. Orbit runs on localhost and reads session files read-only. The optional AI buttons call your own <code>claude</code> CLI, the same as running it yourself.</p></details>
       <details><summary>How do WhatsApp or Telegram messages become tasks?</summary><p>You set up a routine (in Claude, or any script) that reads those apps and posts tasks to Orbit's local address, as in the example above. Orbit only receives; it never logs into your accounts.</p></details>
-      <details><summary>Windows or Linux?</summary><p>macOS today. The core is a local web app, so a Windows version is planned.</p></details>
+      <details><summary>Windows or Linux?</summary><p>macOS and Windows. On Windows, Orbit runs in its own window from the Start menu (Ctrl+Alt+O) instead of the menu bar. Linux is next: the core is a local web app, so most of it already works.</p></details>
+      <details><summary>Why install through my agent?</summary><p>Your agent already knows your machine. It reads <a data-repo="/blob/main/INSTALL.md" href="#">INSTALL.md</a>, checks for Python and build tools, asks before installing anything, and only touches the folders listed there. If you'd rather see every command, the steps by hand are right above.</p></details>
       <details><summary>What does it cost?</summary><p>Nothing. Orbit is free and MIT-licensed. If it saves you time, a star on GitHub helps a lot.</p></details>
     </div>
   </div>

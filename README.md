@@ -14,7 +14,7 @@ Orbit is the workstation for developers who build with AI agents. Instead of jug
 - **Small helpers:** plan my day, break it down, brief me, weekly review, repeating tasks.
 - **A desk people ask about.** The Space view turns projects into planets, chats into moons and finished tasks into comets.
 
-Works with Claude Code today; Codex CLI and opencode are next. Orbit reads the session files agents already write, read-only, so there's nothing to set up per repo. *(Click the GIF above to play the [29s launch film](docs/orbit-launch.mp4).)*
+Runs on macOS and Windows. Works with Claude Code today; Codex CLI and opencode are next. Orbit reads the session files agents already write, read-only, so there's nothing to set up per repo. *(Click the GIF above to play the [29s launch film](docs/orbit-launch.mp4).)*
 
 | Home | Focus | Space |
 |---|---|---|
@@ -22,7 +22,23 @@ Works with Claude Code today; Codex CLI and opencode are next. Orbit reads the s
 
 *(Screenshots come from demo mode. Every project and chat in them is made up.)*
 
-## Install (build from source)
+## Install
+
+**With your agent (macOS or Windows).** Paste this into Claude Code, Codex or Cursor:
+
+```
+Install Orbit on this computer by following https://github.com/Anas255-exe/orbit/blob/main/INSTALL.md. Only touch the folders it lists, and tell me what you ran.
+```
+
+**Windows, one line** in PowerShell. No Git needed, and it offers to install Python if it's missing. Orbit then opens from the Start menu, or with Ctrl+Alt+O:
+
+```powershell
+irm https://raw.githubusercontent.com/Anas255-exe/orbit/main/windows/get.ps1 | iex
+```
+
+From a Git checkout instead: `powershell -ExecutionPolicy Bypass -File windows\install.ps1` (`-Startup` runs it at sign-in, `-Uninstall` removes it).
+
+**macOS, by hand:**
 
 ```sh
 git clone https://github.com/Anas255-exe/orbit.git && cd orbit

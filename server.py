@@ -16,20 +16,64 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 DEMO = "--demo" in sys.argv or os.environ.get("ORBIT_DEMO") == "1"
+WIN = os.name == "nt"
 HOME = str(Path.home())
 HERE = os.path.dirname(os.path.abspath(__file__))
+if WIN:  # no console window flashing up for every git / claude call when Orbit runs windowless (pythonw)
+    _run = subprocess.run
+    def _quiet_run(*a, **k):
+        k.setdefault("creationflags", 0x08000000)  # CREATE_NO_WINDOW
+        return _run(*a, **k)
+    subprocess.run = _quiet_run
+APPDATA = os.environ.get("APPDATA") or os.path.join(HOME, "AppData", "Roaming")
+LOCALAPPDATA = os.environ.get("LOCALAPPDATA") or os.path.join(HOME, "AppData", "Local")
 # your data lives outside the repo / app bundle; demo mode writes only to a fresh temp dir
-DATA_DIR = tempfile.mkdtemp(prefix="orbit-demo-") if DEMO else os.path.join(HOME, "Library/Application Support/Orbit")
+DATA_DIR = tempfile.mkdtemp(prefix="orbit-demo-") if DEMO else os.path.join(APPDATA, "Orbit") if WIN else os.path.join(HOME, "Library/Application Support/Orbit")
 if DEMO: import atexit; atexit.register(shutil.rmtree, DATA_DIR, True)
 DATA = (not DEMO and os.environ.get("ORBIT_DATA")) or os.path.join(DATA_DIR, "data.json")  # env var = tests use a temp file
 USAGE_LOG = (not DEMO and os.environ.get("ORBIT_USAGE_LOG")) or os.path.join(DATA_DIR, "usage.jsonl")  # local only: what gets clicked / pressed, no titles
 PORT = int(os.environ.get("ORBIT_PORT") or 4321)
 CLAUDE_DIR = os.path.join(HOME, ".claude")
 CLAUDE_BIN = None if DEMO else shutil.which("claude")  # demo never calls Claude.  None = no taskify / plan / brief; tasks keep the titles you typed
-DESK_GLOB = os.path.join(HOME, "Library/Application Support/Claude/claude-code-sessions/*/*/local_*.json")
+if WIN and CLAUDE_BIN and not CLAUDE_BIN.lower().endswith(".exe"):
+    CLAUDE_BIN = None  # a claude.cmd shim would run prompts through cmd.exe parsing; only the native claude.exe is used
+# Claude desktop app data: macOS, Windows (classic install), Windows (Store / MSIX install: Claude-Data\<package>)
+DESK_DIRS = [os.path.join(APPDATA, "Claude"), *glob.glob(os.path.join(LOCALAPPDATA, "Claude-Data", "*"))] if WIN \
+    else [os.path.join(HOME, "Library/Application Support/Claude")]
+DESK_GLOBS = [os.path.join(d, "claude-code-sessions", "*", "*", "local_*.json") for d in DESK_DIRS]
+desk_files = lambda: [f for g in DESK_GLOBS for f in glob.glob(g)]
 LIVE_GLOB = os.path.join(HOME, ".claude/sessions/*.json")
 CLI_GLOB = os.path.join(HOME, ".claude/projects/*/*.jsonl")
-SKIP = ("/Library/Application Support/Claude/scratch-workspaces/", "/.claude/")
+SKIP = ("/scratch-workspaces/", "/.claude/", os.path.realpath(tempfile.gettempdir()).replace("\\", "/") + "/")  # matched against the path with / separators
+
+
+def pid_alive(pid):
+    """Is this process still running? (On Windows os.kill(pid, 0) is not a probe: signal 0 is CTRL_C_EVENT.)"""
+    pid = int(pid)
+    if pid <= 0: return False
+    if not WIN:
+        try: os.kill(pid, 0); return True
+        except PermissionError: return True
+        except OSError: return False
+    import ctypes
+    k = ctypes.windll.kernel32
+    h = k.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h: return ctypes.GetLastError() == 5  # access denied = exists
+    try:
+        code = ctypes.c_ulong()
+        return bool(k.GetExitCodeProcess(h, ctypes.byref(code))) and code.value == 259  # STILL_ACTIVE
+    finally: k.CloseHandle(h)
+
+
+def copy_text(text):
+    if WIN: subprocess.run(["clip"], input=text.encode("utf-16-le"), check=True)
+    else: subprocess.run(["pbcopy"], input=text, text=True, check=True)
+
+
+def open_thing(target):
+    """A file, folder or URL, with the system's default handler."""
+    if WIN: os.startfile(target)
+    else: subprocess.run(["open", target], check=True)
 H, D = 3600_000, 86400_000
 lock = threading.RLock()  # re-entrant: some routes read state() while holding it
 
@@ -52,13 +96,13 @@ def cached(path, fn):
 
 
 def read_json(path):
-    with open(path) as f: return json.load(f)
+    with open(path, encoding="utf-8") as f: return json.load(f)
 
 
 # ---------- data.json ----------
 def load():
     try:
-        with open(DATA) as f: return json.load(f)
+        with open(DATA, encoding="utf-8") as f: return json.load(f)
     except FileNotFoundError:
         t = time.localtime()
         start = int(time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 0, 0, 0, 0, 0, -1)) * 1000)
@@ -69,7 +113,7 @@ def load():
 def save(d):
     os.makedirs(os.path.dirname(DATA), exist_ok=True)
     tmp = DATA + ".tmp"
-    with open(tmp, "w") as f: json.dump(d, f, indent=1)
+    with open(tmp, "w", encoding="utf-8") as f: json.dump(d, f, indent=1)
     os.replace(tmp, DATA)
 
 
@@ -86,11 +130,11 @@ def git(path, *args):
 
 def repo_root(cwd):
     """Main repo for a cwd (worktrees fold into their parent repo). None = skip."""
-    if not cwd or cwd == HOME or any(s in cwd for s in SKIP) or not os.path.isdir(cwd): return None
+    if not cwd or cwd == HOME or any(s in cwd.replace("\\", "/") + "/" for s in SKIP) or not os.path.isdir(cwd): return None
     key = ("root", cwd)
     if key not in _git:
         common = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
-        _git[key] = os.path.dirname(common) if common.endswith("/.git") else cwd
+        _git[key] = os.path.normpath(os.path.dirname(common)) if common.endswith("/.git") else cwd
     return _git[key]
 
 
@@ -123,7 +167,7 @@ def live_map():
     for f in glob.glob(LIVE_GLOB):
         try:
             d = cached(f, read_json)
-            os.kill(int(d["pid"]), 0)
+            if not pid_alive(d["pid"]): continue
         except Exception:
             continue
         st = d.get("status")
@@ -135,7 +179,7 @@ def live_map():
 
 def first_prompt(path):
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8", errors="replace") as f:
             for i, line in enumerate(f):
                 if i > 300: break
                 if '"type":"user"' not in line: continue
@@ -150,7 +194,7 @@ def first_prompt(path):
 
 def cli_cwd(path):
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8", errors="replace") as f:
             for i, line in enumerate(f):
                 if i > 50: break
                 m = re.search(r'"cwd":"((?:[^"\\]|\\.)*)"', line)
@@ -163,7 +207,7 @@ def cli_cwd(path):
 def sessions():
     live, out, seen = live_map(), [], set()
     logs = {os.path.basename(f)[:-6]: f for f in glob.glob(CLI_GLOB)}
-    for f in glob.glob(DESK_GLOB):
+    for f in desk_files():
         try: d = cached(f, read_json)  # read-only here: the cache hands back the same dict each time
         except Exception: continue
         sid, cli = d.get("sessionId"), d.get("cliSessionId")
@@ -328,7 +372,8 @@ def rate(key, total, t):
 
 
 # ---------- state ----------
-DESK_CONFIG = os.path.join(HOME, "Library/Application Support/Claude/claude_desktop_config.json")
+DESK_CONFIG = next((c for d in DESK_DIRS for c in [os.path.join(d, "claude_desktop_config.json")] if os.path.isfile(c)),
+                   os.path.join(DESK_DIRS[0], "claude_desktop_config.json"))
 
 
 def norm(name): return re.sub(r"[^a-z0-9]", "", name.lower())
@@ -362,7 +407,7 @@ def build_state(light=False):
     data = load()
     # a repo folder whose name matches a sidebar group ("my-app" ~ "my app") folds into that group
     gkey = {norm(n): "group:" + i for i, n in groups.items()}
-    alias = lambda k: gkey.get(norm(os.path.basename(k)), k) if k and k.startswith("/") else k
+    alias = lambda k: gkey.get(norm(os.path.basename(k)), k) if k and os.path.isabs(k) else k
     for s in ss:
         g = gassign.get(s["id"])
         # your pick in the console > Claude sidebar group > the repo it ran in
@@ -519,7 +564,7 @@ def build_state(light=False):
 
 def env_info(data):
     """What the page needs to explain itself: demo tag, Claude Code missing, CLI missing, opt-in settings."""
-    desk = os.path.isdir(DESK_GLOB.split("*")[0])
+    desk = any(os.path.isdir(os.path.join(d, "claude-code-sessions")) for d in DESK_DIRS)
     return {"demo": DEMO, "claude": {"found": DEMO or os.path.isdir(CLAUDE_DIR) or desk, "cli": DEMO or bool(CLAUDE_BIN)},
             "settings": {"slack": bool(data.get("settings", {}).get("slack"))}}
 
@@ -717,7 +762,7 @@ def ulog(action, surface="server", via="auto", **extra):
     line = json.dumps({"ts": now(), "action": action, "surface": surface, "via": via, **extra})
     with lock:
         os.makedirs(os.path.dirname(USAGE_LOG), exist_ok=True)
-        with open(USAGE_LOG, "a") as f: f.write(line + "\n")
+        with open(USAGE_LOG, "a", encoding="utf-8") as f: f.write(line + "\n")
 
 
 LOG_SURFACES = ("icon", "menu", "dropdown", "home", "board", "drawer", "projects", "review", "palette", "space", "pill")
@@ -874,7 +919,7 @@ def banners(st):
 def banner_report(path=USAGE_LOG):
     """Shadow check: a banner is a false approval if it was cleared without being opened within 10 min,
     or the approval vanished within 60s of the banner (without being opened)."""
-    try: ev = [json.loads(l) for l in open(path) if l.strip()]
+    try: ev = [json.loads(l) for l in open(path, encoding="utf-8") if l.strip()]
     except FileNotFoundError: ev = []
     out = []
     for e in ev:
@@ -901,7 +946,7 @@ def fingerprint():
     """Cheap change check: how many watched files + the newest mtime, plus who is live (a process can exit without
     touching its file). Same value = same state, bar the clock (rebuilt at least every 60s for that)."""
     if DEMO: return now() // 5000  # demo drifts with the clock: a new state every 5s, ~/.claude never looked at
-    fs = glob.glob(DESK_GLOB) + glob.glob(LIVE_GLOB) + glob.glob(CLI_GLOB) + [DATA, DESK_CONFIG] + [os.path.join(HERE, f) for f in ("index.html", "space.html")]
+    fs = desk_files() + glob.glob(LIVE_GLOB) + glob.glob(CLI_GLOB) + [DATA, DESK_CONFIG] + [os.path.join(HERE, f) for f in ("index.html", "space.html")]
     m = 0
     for f in fs:
         try: m = max(m, os.stat(f).st_mtime_ns)
@@ -1016,7 +1061,7 @@ NO_CLI = "Needs the `claude` CLI (Claude Code) on your PATH. Install it, then re
 def claude_p(prompt, cwd=HERE, timeout=120, model=None):
     if not CLAUDE_BIN: raise RuntimeError(NO_CLI)
     # no-session-persistence: the console's own calls must not show up as sessions (and then as tasks)
-    r = subprocess.run(["claude", "-p", "--no-session-persistence", *(["--model", model] if model else []), prompt], capture_output=True, text=True, timeout=timeout, cwd=cwd)
+    r = subprocess.run([CLAUDE_BIN, "-p", "--no-session-persistence", *(["--model", model] if model else []), prompt], capture_output=True, text=True, timeout=timeout, cwd=cwd)
     if r.returncode != 0: raise RuntimeError((r.stderr or r.stdout).strip()[:300] or "claude -p failed")
     return r.stdout.strip()
 
@@ -1024,7 +1069,7 @@ def claude_p(prompt, cwd=HERE, timeout=120, model=None):
 def claude_json(prompt, schema, model=None, timeout=150):
     """claude -p with an enforced JSON schema: your hooks / CLAUDE.md style rules can't turn the answer into prose."""
     if not CLAUDE_BIN: raise RuntimeError(NO_CLI)
-    r = subprocess.run(["claude", "-p", "--no-session-persistence", "--output-format", "json", "--json-schema", json.dumps(schema),
+    r = subprocess.run([CLAUDE_BIN, "-p", "--no-session-persistence", "--output-format", "json", "--json-schema", json.dumps(schema),
                         *(["--model", model] if model else []), prompt], capture_output=True, text=True, timeout=timeout, cwd=HERE)
     try: out = json.loads(r.stdout)
     except Exception: raise RuntimeError((r.stderr or r.stdout).strip()[:300] or "claude -p failed")
@@ -1148,7 +1193,7 @@ def plan_day(st):
 
 def brief(p):
     readme = next((d for d in p["docs"] if d["name"].lower() == "readme.md"), None)
-    head = open(readme["path"]).read()[:3000] if readme else "(no README)"
+    head = open(readme["path"], encoding="utf-8", errors="replace").read()[:3000] if readme else "(no README)"
     log = git(p["folder"], "log", "-15", "--format=%cr | %s") if p["folder"] else "(no folder on this Mac)"
     data = load()
     tasks = [x["title"] for x in data["tasks"] if x.get("project") == p["path"] and x["lane"] != "done"]
@@ -1165,7 +1210,7 @@ def chat_text(cli, limit=12000):
     f = next(iter(glob.glob(os.path.join(HOME, ".claude/projects/*", cli + ".jsonl"))), None)
     if not f: return ""
     out = []
-    with open(f) as fh:
+    with open(f, encoding="utf-8", errors="replace") as fh:
         for line in fh:
             if '"type":"user"' not in line and '"type":"assistant"' not in line: continue
             try: d = json.loads(line)
@@ -1224,15 +1269,16 @@ def peer_send(s, text):
     an auth line with the inbox's peerToken from ~/.claude/sessions/<pid>.<sha256(sock)>.key, then one user line.
     The receiving Claude sees it as a note from another session, not as you typing."""
     for f in glob.glob(LIVE_GLOB):
-        try: d = json.load(open(f))
+        try: d = json.load(open(f, encoding="utf-8"))
         except Exception: continue
         if s["id"] not in (d.get("sessionId"), d.get("hostSessionId")) and s["cli"] != d.get("sessionId"): continue
-        try: os.kill(int(d["pid"]), 0)
-        except Exception: continue  # an old file for this session whose process is gone
+        try:
+            if not pid_alive(d["pid"]): continue  # an old file for this session whose process is gone
+        except Exception: continue
         sock = d.get("messagingSocketPath") or ""
         if not SOCK_RE.fullmatch(sock): raise RuntimeError("no inbox socket")
         key = os.path.join(os.path.dirname(f), f'{int(d["pid"])}.{hashlib.sha256(sock.encode()).hexdigest()}.key')
-        tok = json.load(open(key))["peerToken"]
+        tok = json.load(open(key, encoding="utf-8"))["peerToken"]
         with socket.socket(socket.AF_UNIX) as c:
             c.settimeout(3); c.connect(sock)
             # session_id: the inbox drops the line if this pid now belongs to another session
@@ -1250,7 +1296,7 @@ def session_send(sid, text):
     text = str(text or "").strip()
     if not text: raise ValueError("Type a message first")
     if len(text) > 4000: raise ValueError("Too long: 4,000 characters max")
-    mode, note = "clipboard", "Copied. Press ⌘V then Enter in Claude."
+    mode, note = "clipboard", ("Copied. Press Ctrl+V then Enter in Claude." if WIN else "Copied. Press ⌘V then Enter in Claude.")
     if s["live"]:
         try:
             peer_send(s, text)
@@ -1259,7 +1305,7 @@ def session_send(sid, text):
             pass  # falls back to clipboard + open
     if mode == "clipboard":
         # ponytail: `claude --resume -p` for ended chats is unverified in the desktop app, so they get the fallback too
-        subprocess.run(["pbcopy"], input=text, text=True, check=True)
+        copy_text(text)
         open_session(s)
     _sent[sid] = (text[:200], now())
     ulog("send", "home", "click", id=hid(sid), mode=mode)
@@ -1285,9 +1331,13 @@ def task_link(b):
 def open_session(s):
     if s["kind"] == "app":
         if not re.fullmatch(r"local_[A-Za-z0-9-]{1,64}", s["id"]): raise ValueError("bad id")
-        subprocess.run(["open", f"claude://code/continue?session={s['id']}&source=desktop_action"], check=True)
+        open_thing(f"claude://code/continue?session={s['id']}&source=desktop_action")
     else:
         if not re.fullmatch(r"[0-9a-f-]{36}", s["id"]): raise ValueError("bad id")
+        if WIN:  # a new console window in the chat's folder
+            cwd = s["cwd"] if s["cwd"] and os.path.isdir(s["cwd"]) else HOME
+            subprocess.Popen(["cmd", "/k", "claude", "--resume", s["id"]], cwd=cwd, creationflags=0x00000010)  # CREATE_NEW_CONSOLE
+            return
         cmd = f"cd {shlex.quote(s['cwd'] or HOME)} && claude --resume {s['id']}"
         esc = cmd.replace("\\", "\\\\").replace('"', '\\"')
         subprocess.run(["osascript", "-e", f'tell application "Terminal" to do script "{esc}"',
@@ -1411,8 +1461,8 @@ class App(BaseHTTPRequestHandler):
                 if "hide" in b:
                     data["projects"].setdefault(raw, {})["hidden"] = bool(b["hide"])
                 else:
-                    if raw.startswith(("/", "~")):
-                        key = os.path.abspath(os.path.expanduser(raw)).rstrip("/")
+                    if raw.startswith("~") or os.path.isabs(raw):
+                        key = os.path.abspath(os.path.expanduser(raw)).rstrip("/\\") or os.path.abspath(raw)
                         if not os.path.isdir(key): raise ValueError(f"Folder not found: {raw}")
                         key = repo_root(key) or key
                     else:  # a name: reuse the matching project (e.g. a sidebar group) if there is one
@@ -1517,7 +1567,7 @@ class App(BaseHTTPRequestHandler):
         if path == "/api/open-doc":
             ok = any(d["path"] == b.get("path") for p in state()["projects"] for d in p["docs"])
             if not ok: raise ValueError("Unknown doc")
-            subprocess.run(["open", b["path"]], check=True)
+            open_thing(b["path"])
             return {"ok": True}
         raise ValueError("Unknown action")
 
