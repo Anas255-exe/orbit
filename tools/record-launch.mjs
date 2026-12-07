@@ -2,16 +2,18 @@
 //   node tools/record-launch.mjs
 // Starts its own `server.py --demo` on port 4401 (never 4321, never real data) and a throwaway headless Chrome.
 // Each tab's clock (rAF, timers, Date, CSS animations) advances exactly 1/30 s per frame, screenshot at DPR 2, so capture speed never shows.
-// Everything film-only (camera punch-in, cursor dot, title cards, end card, brighter space, the reply flipping to "working") is injected here, never in app files.
+// Everything film-only (camera punch-in, cursor dot, title cards, end card, brighter space, the Slack ask + its new chat, the reply flipping to "working") is injected here, never in app files.
 // Shots are recorded out of film order (Home first, while a demo chat is asking a question) into per-shot folders, then stitched in film order.
 import {spawn, execFileSync} from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import {fileURLToPath} from "node:url";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const WIN = process.platform === "win32";
 const PORT = 4401, BASE = `http://127.0.0.1:${PORT}`, CDP = 9334, FPS = 30, W = 1920, H = 1080;
-const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const FFMPEG = process.env.FFMPEG || "/opt/homebrew/bin/ffmpeg";
+const CHROME = process.env.CHROME || (WIN ? "C:/Program Files/Google/Chrome/Application/chrome.exe" : "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+const FFMPEG = process.env.FFMPEG || (WIN ? "ffmpeg" : "/opt/homebrew/bin/ffmpeg");
 const FRAMES = path.join(ROOT, "tools/.frames"), PROFILE = path.join(ROOT, "tools/.chrome-profile");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ease = k => k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;  // in-out cubic
@@ -22,7 +24,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + 
 if (await fetch(BASE + "/api/state").then(() => true, () => false)) throw new Error(`port ${PORT} already in use`);
 fs.rmSync(FRAMES, {recursive: true, force: true}); fs.mkdirSync(FRAMES, {recursive: true});
 fs.rmSync(PROFILE, {recursive: true, force: true});
-const server = spawn("python3", ["server.py", "--demo"], {cwd: ROOT, env: {...process.env, ORBIT_PORT: String(PORT), ORBIT_DEMO: "1"}, stdio: "ignore"});
+const server = spawn(WIN ? "py" : "python3", [...(WIN ? ["-3"] : []), "server.py", "--demo"], {cwd: ROOT, env: {...process.env, ORBIT_PORT: String(PORT), ORBIT_DEMO: "1", PYTHONIOENCODING: "utf-8"}, stdio: "ignore"});
 const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${CDP}`, `--user-data-dir=${PROFILE}`, "--no-first-run",
   "--no-default-browser-check", "--hide-scrollbars", "--mute-audio", `--window-size=${W},${H}`, "--force-color-profile=srgb", "about:blank"], {stdio: "ignore"});
 const cleanup = () => { try { chrome.kill(); } catch {} try { server.kill(); } catch {} };
@@ -176,6 +178,34 @@ const home = await openTab(`${BASE}/?nointro`);
 await use(home);
 // freeze the page's own polling so a demo status drift can't swap the cards mid-shot; the reply's server round trip still happens
 await evalIn(home, `refresh = async () => render(); 1`);
+
+// ---------- 2. Ask → task → agent: a Slack ask lands in Now, "Start a chat" hands it to an agent ----------
+// film-only: demo mode has no Slack, so the ask is injected; demo only pretend-opens a chat, so the new chat is injected too
+const ASK = {id: "film-ask", title: "Find out why the API keys fail on staging", lane: "now", area: "work", project: "name:atlas-api",
+  created: Date.now(), source: "slack", kind: "ask", who: "Priya", channel: "backend"};
+await evalIn(home, `S.tasks.unshift(${JSON.stringify(ASK)}); render(); 1`);
+await evalIn(home, `__tick(200)`);
+const ask0 = await layout(`[data-tid="film-ask"]`);
+if (!ask0) throw new Error("ask: task row not on screen");
+begin("ask");
+const AS = 1.9, ax = ask0.x, ay = ask0.t + 120;
+pan({x: ax, y: ay, s: AS}, {x: ax + 10, y: ay + 30, s: AS * 1.04}, 5.2);
+cur = {x: W * .85, y: H * .85, down: false, o: 1};
+await hold(.6);
+await moveTo(at(`[data-tid="film-ask"] .row .t`), .55); await click();
+await hold(.6);  // the row opens: "Asked by Priya in #backend" + Start a chat
+await moveTo(at(`[data-newchat="film-ask"]`), .5); await click();
+await hold(.15);
+await evalIn(home, `(() => { document.getElementById("toast-root").replaceChildren();
+  const base = S.sessions.find(s => s.project === "name:atlas-api") || S.sessions[0], now = Date.now();
+  S.sessions.unshift({...base, id: "film-new", title: ${JSON.stringify(ASK.title)}, group: "working", status: "working", ask: null, live: true,
+    doing: "Reading .env.staging", step: {n: 1, of: 4, text: "Reading .env.staging"}, last: now, lastAt: now, created: now, lastSaid: "", lastFull: "", sentNote: null, dirty: 0});
+  const t = S.tasks.find(t => t.id === "film-ask"); t.sessionId = "film-new"; render(); return 1; })()`);
+// swing right so the new chat (now in Running, "Reading .env.staging") sits next to the task it came from
+const nc = await layout(`[data-card="film-new"]`);
+if (nc) pan(cam, {x: (ask0.l + nc.l + nc.w) / 2, y: (ask0.t + nc.t) / 2 + 60, s: 1.55}, .8, ease);
+await moveTo({x: W - 40, y: cur.y + 60}, .5); cur.o = 0;
+await hold(1.9);
 const sid = await evalIn(home, `(S.sessions.find(s => s.group === "waiting" && s.ask === "question") || {}).id`);
 if (!sid) throw new Error("home: no waiting question chat");
 // the card's number = the "Running N" count Home itself shows in the next shot
@@ -200,26 +230,6 @@ await evalIn(home, `(() => { const s = S.sessions.find(x => x.id === ${JSON.stri
     sentNote: {text: ${JSON.stringify(REPLY)}, at: Date.now()}}); setOpen(null); render(); document.getElementById("toast-root").replaceChildren(); })()`);
 await moveTo({x: W - 40, y: cur.y + 40}, .5); cur.o = 0;
 await hold(1.8);
-
-// ---------- 5. Focus: one task, big timer, its chats; Done → celebration ----------
-const task = await evalIn(home, `(() => { const ts = S.tasks.filter(t => t.lane !== "done");
-  return (ts.find(t => t.sessionId === ${JSON.stringify(sid)}) || ts.find(t => t.lane === "now") || ts[0]).id; })()`);
-await evalIn(home, `focusMode([${JSON.stringify(task)}], 25); 1`);
-await evalIn(home, `__tick(200)`);  // mount, not filmed
-begin("focus");
-cur.o = 0;
-const ft = await layout(".focus .ft"), clock = await layout(".focus .clock"), chats = await layout(".focus .fchats");
-pan({x: W / 2, y: (ft.t + clock.t + clock.h) / 2, s: 1.8}, {x: W / 2, y: (clock.t + chats.t + chats.h) / 2 + 30, s: 2.15}, 2.8, ease);
-await hold(1.5);
-await hold(1.0, 1000);  // fast-forward: each frame = 1s of focus (the timer visibly runs)
-await hold(.3);
-cur = {x: W / 2 + 260, y: H * .78, down: false, o: 1};
-await moveTo(at(".focus [data-fdone]"), .45); await click();
-const stage = await layout(".focus .fstage");
-pan(cam, {x: W / 2, y: stage.t + stage.h * .78, s: 1.55}, .6, eout);
-await moveTo({x: cur.x + 300, y: cur.y + 200}, .4);
-cur.o = 0;
-await hold(1.6);
 
 // ---------- 1 + 7. Space: ignition + pull back; later a planet, its moons, a comet, the panel ----------
 const space = await openTab(`${BASE}/?space`);
@@ -248,7 +258,7 @@ pan({x: W / 2, y: H / 2, s: 2.6}, {x: W / 2, y: H / 2, s: 1.12}, 3.3, k => k < .
 for (let i = 0, n = 102; i < n; i++) { const t = i / FPS; await clip(t < .2 ? 0 : 8 + 1500 * clamp((t - .2) / 2, 0, 1) ** 2.2); await frame(); }
 await clip(3000);
 
-// comet: the task just finished in Focus flies across, once, while we watch (film-only speed-up)
+// comet: a finished task flies across, once, while we watch (film-only speed-up)
 await evalIn(space, `(() => { const c = [...comets.values()].find(c => c.project === ${JSON.stringify(target.key)}) || [...comets.values()][0]; if (!c) return 0;
   Object.assign(c, {x0: -.05, y0: .18, x1: 1.05, y1: .62, cx: .5, cy: .12, flight: 7, period: 1e6, t0: T - .4, tl: 34}); return 1; })()`);
 begin("space");
@@ -267,22 +277,20 @@ const cards = await openTab("data:text/html;charset=utf-8," + encodeURIComponent
 <style>html,body{margin:0;height:100%;background:#0b0c0b;font-family:Geist}</style></head><body><span style="font-family:'DM Mono'">.</span></body></html>`));
 await sleep(1500);
 await use(cards); cur.o = 0; camPath = null; cam = {x: W / 2, y: H / 2, s: 1};
-const NUM = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen"];
-const nWord = NUM[live] || "Ten";
-begin("card1"); await titleCard("Claude Code, at scale", `${nWord} agents running.`, "", 1.1);
-begin("card2"); await titleCard("&nbsp;", "Which one needs you?", "you?", 1.1);
-begin("card3"); await titleCard("Focus", "One task.", "One", 1.0);
+begin("card1"); await titleCard("Slack · Teams · Telegram", "Every ask, a task.", "task.", 1.2);
+begin("card2"); await titleCard("&nbsp;", "Every task, an agent.", "agent.", 1.2);
+begin("card3"); await titleCard("&nbsp;", "Which one needs you?", "you?", 1.1);
 begin("card4"); await titleCard("Space", "See all of it.", "all", 1.0);
 begin("end");
-card = `<div class="logo" data-d="0"><i></i>orbit</div><div class="tl" data-d=".12">Mission control for your coding agents</div>
-  <div class="mono" data-d=".24">free · open source · macOS</div><div class="tiny" data-d=".4">Not affiliated with Anthropic</div>`;
+card = `<div class="logo" data-d="0"><i></i>orbit</div><div class="tl" data-d=".12">Every ask, a task. Every task, an agent.</div>
+  <div class="mono" data-d=".24">free · open source · macOS &amp; Windows</div><div class="tiny" data-d=".4">Not affiliated with Anthropic</div>`;
 for (let i = 0, n = Math.round(3.2 * FPS); i < n; i++) { ck = Math.min(1.2, i / FPS); await frame(); }
 
 // ---------- stitch in film order ----------
-const ORDER = ["ignite", "card1", "card2", "home", "card3", "focus", "card4", "space", "end"];
+const ORDER = ["ignite", "card1", "card2", "ask", "card3", "home", "card4", "space", "end"];
 const SEQ = path.join(FRAMES, "film"); fs.mkdirSync(SEQ);
 let k = 0; const starts = {};
-for (const s of ORDER) { starts[s] = (k / FPS).toFixed(1); for (let i = 1; i <= shotFrames[s]; i++) fs.linkSync(path.join(FRAMES, s, `f${String(i).padStart(5, "0")}.jpg`), path.join(SEQ, `f${String(++k).padStart(5, "0")}.jpg`)); }
+for (const s of ORDER) { starts[s] = (k / FPS).toFixed(1); for (let i = 1; i <= shotFrames[s]; i++) fs.copyFileSync(path.join(FRAMES, s, `f${String(i).padStart(5, "0")}.jpg`), path.join(SEQ, `f${String(++k).padStart(5, "0")}.jpg`)); }
 console.log(`\n${k} frames (${(k / FPS).toFixed(1)}s film) in ${((Date.now() - t0) / 1000).toFixed(0)}s; shots start at`, starts);
 cleanup();
 
@@ -291,7 +299,7 @@ const out = path.join(ROOT, "docs/orbit-launch.mp4"), gif = path.join(ROOT, "doc
 const ff = args => execFileSync(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", ...args], {stdio: "inherit"});
 ff(["-framerate", String(FPS), "-i", path.join(SEQ, "f%05d.jpg"), "-vf", `scale=${W}:${H}:flags=lanczos:out_range=tv,format=yuv420p`, "-color_range", "tv",
   "-c:v", "libx264", "-preset", "slow", "-crf", process.env.CRF || "25", "-tune", "animation", "-movflags", "+faststart", "-r", String(FPS), out]);
-// gif: the hook (ignition → cards → the reply), first ~10s
+// gif: the hook (ignition → cards → ask becomes a chat), first ~10s
 const GT = process.env.GIF_T || "9.5";
 ff(["-t", GT, "-i", out, "-filter_complex",
   "fps=10,scale=960:540:flags=lanczos,split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle", gif]);

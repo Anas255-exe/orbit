@@ -4,8 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Orbit · the workstation for developers who build with AI agents</title>
-<meta name="description" content="Every task, every agent chat, every ping in one calm desk. Orbit shows which AI agent is waiting on you, turns Slack and other messages into to-dos, and keeps you on one task. Local, free, MIT.">
+<meta name="description" content="Asks from Slack, Teams and Telegram become tasks on one calm desk. Hand a task to an AI agent in a click, and see which agent is waiting on you. Local, free, MIT. macOS and Windows.">
 <meta name="theme-color" content="#0b0c0b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Orbit">
+<meta property="og:url" content="https://anas255-exe.github.io/orbit/">
+<meta property="og:title" content="Orbit · every ask a task, every task an agent">
+<meta property="og:description" content="Slack, Teams and Telegram asks become tasks. Hand one to an agent in a click. One calm desk for your agent chats. Local, free, MIT.">
+<meta property="og:image" content="https://anas255-exe.github.io/orbit/space.png">
+<meta property="og:image:alt" content="Orbit's space view: projects as planets, agent chats as moons">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Orbit · every ask a task, every task an agent">
+<meta name="twitter:description" content="Slack, Teams and Telegram asks become tasks. Hand one to an agent in a click. Local, free, MIT.">
+<meta name="twitter:image" content="https://anas255-exe.github.io/orbit/space.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g transform='rotate(-21 12 12)'><ellipse cx='12' cy='12' rx='10.5' ry='3.8' fill='none' stroke='%237fee64' stroke-opacity='.35' stroke-width='1.6'/><circle cx='12' cy='12' r='4.8' fill='%237fee64'/><path d='M1.5 12a10.5 3.8 0 0 0 21 0' fill='none' stroke='%237fee64' stroke-width='1.6'/><circle cx='18.1' cy='15.1' r='1.7' fill='%23eaffe4'/></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=DM+Mono:wght@400;500&display=swap">
@@ -209,12 +220,12 @@ pre.code .c{color:var(--dim)} pre.code .s{color:var(--green)}
   </nav>
   <div class="copy" id="copy">
     <p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-21 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="3.8" fill="none" stroke="#7fee64" stroke-opacity=".35" stroke-width="1.6"/><circle cx="12" cy="12" r="4.8" fill="#7fee64"/><path d="M1.5 12a10.5 3.8 0 0 0 21 0" fill="none" stroke="#7fee64" stroke-width="1.6"/></g></svg>orbit</p>
-    <h1>Every task. Every agent. One calm desk.</h1>
-    <p class="sub">Orbit is the workstation for developers who build with AI agents. Your agent chats, your to-dos and the asks from Slack, WhatsApp or Telegram land in one window, sorted by what needs you first. Close the other ten tabs.</p>
+    <h1>Every ask, a task. Every task, an agent.</h1>
+    <p class="sub">Asks from Slack, Teams and Telegram become tasks on one calm desk. Hand one to an agent in a click, then see which agent is waiting on you. Close the other ten tabs.</p>
     <p class="eyebrow-top"><span><b>●</b> works with Claude Code</span><span>macOS &amp; Windows</span><span>free · MIT · 100% local</span></p>
     <p class="ask-k">Install with your agent: paste this into Claude Code, Codex or Cursor</p>
     <div class="cmd ask"><code data-cmd="Install Orbit on this computer by following {REPO}/blob/main/INSTALL.md. Only touch the folders it lists, and tell me what you ran."><span class="t"></span></code><button class="cp" type="button" aria-label="Copy install prompt">copy</button></div>
-    <div class="links"><a href="#film" id="filmlink">Watch the 29s film ↓</a><a href="#features">What it does</a><a href="#install">Install by hand</a></div>
+    <div class="links"><a href="#film" id="filmlink">Watch the 29s film ↓</a><a href="#demo">Try it with fake data</a><a href="#install">Install by hand</a></div>
   </div>
   <div class="legend" aria-hidden="true">demo data · planets = projects · moons = chats · <span class="w">●</span> waiting · <span class="g">●</span> working · comets = done today</div>
 </header>
@@ -245,15 +256,15 @@ pre.code .c{color:var(--dim)} pre.code .s{color:var(--green)}
       <div class="txt">
         <p class="eyebrow">sound familiar?</p>
         <h2>Agents made you faster. They also gave you ten more windows.</h2>
-        <p class="lead">You run three agents in three terminals, keep your to-dos in another app, and Slack in a fourth. Orbit pulls it all onto one desk, ordered by what needs you first.</p>
+        <p class="lead">Asks arrive in Slack, Teams and Telegram. You copy them into a to-do app, then paste them into an agent in one of three terminals. Orbit makes that one desk: ask, task, agent, done.</p>
       </div>
       <ul class="mess">
-        <li><i>!</i>An agent has waited 20 minutes for one approval.</li>
-        <li><i>?</i>Another one asked you a question an hour ago.</li>
-        <li><i>!</i>Yesterday's chat left 6 uncommitted files behind.</li>
         <li><i>!</i>Three Slack asks for you, buried in threads.</li>
+        <li><i>!</i>A Telegram message you meant to turn into a task.</li>
+        <li><i>!</i>An agent has waited 20 minutes for one approval.</li>
+        <li><i>!</i>Yesterday's chat left 6 uncommitted files behind.</li>
         <li><i>!</i>Your to-do list knows none of this.</li>
-        <li class="ok"><i>●</i>Orbit shows all of it in one place, waiting-on-you first.</li>
+        <li class="ok"><i>●</i>Orbit turns the asks into tasks, hands them to agents, and shows who's waiting on you.</li>
       </ul>
     </div>
   </div>
@@ -312,14 +323,14 @@ pre.code .c{color:var(--dim)} pre.code .s{color:var(--green)}
     <div class="flow">
       <div class="txt">
         <p class="eyebrow">04 · tasks from anywhere</p>
-        <h2>Slack, WhatsApp, Telegram. If a routine can read it, Orbit can track it.</h2>
-        <p class="lead">Orbit is your inbox for work, wherever it shows up. Slack is built in: AI keeps only real asks aimed at you and promises you made, and "maybe" items wait for you to decide. WhatsApp, Telegram, email or any script can post to the same local address.</p>
+        <h2>Slack, Teams, Telegram. If a routine can read it, Orbit can track it.</h2>
+        <p class="lead">Orbit is your inbox for work, wherever it shows up. Slack is built in: AI keeps only real asks aimed at you and promises you made, and "maybe" items wait for you to decide. Teams, Telegram, WhatsApp, email or any script can post to the same local address. Then <b>Start a chat</b> on any task and an agent picks it up in the right project.</p>
         <ol class="setup">
           <li><span><b>Turn on Slack</b> in Orbit's Review → Settings.</span></li>
           <li><span><b>Create a routine in Claude</b> with the Slack connector (or any app you read messages from).</span></li>
           <li><span><b>Tell it where to send</b>: new messages go to Orbit's local address. That's it; asks show up as tasks.</span></li>
         </ol>
-        <div class="srcs"><span class="on">Slack</span><span>WhatsApp</span><span>Telegram</span><span>Email</span><span>Any script</span></div>
+        <div class="srcs"><span class="on">Slack</span><span>Teams</span><span>WhatsApp</span><span>Telegram</span><span>Email</span><span>Any script</span></div>
       </div>
       <pre class="code" aria-label="Example: adding a task from a routine"><span class="c"># from any routine or script on your Mac</span>
 curl -X POST http://127.0.0.1:4321/api/task \
@@ -403,12 +414,12 @@ curl -X POST http://127.0.0.1:4321/api/task \
       <div>
         <h3>Windows, one line</h3>
         <ol class="steps">
-          <li><span class="n">01</span><div><div class="cmd"><code data-cmd="irm https://raw.githubusercontent.com/Anas255-exe/orbit/main/windows/get.ps1 | iex"><span class="p">&gt; </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy Windows install command">copy</button></div><p>Paste into PowerShell. No Git needed; it offers to install Python if you don't have it.</p></div></li>
+          <li><span class="n">01</span><div><div class="cmd"><code data-cmd="irm https://raw.githubusercontent.com/Anas255-exe/orbit/main/windows/get.ps1 | iex"><span class="p">&gt; </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy Windows install command">copy</button></div><p>Paste into PowerShell. No Git needed; it offers to install Python if you don't have it. <a data-repo="/blob/main/windows/get.ps1" href="#">Read the script first ↗</a></p></div></li>
           <li><span class="n">02</span><div><kbd aria-label="Control Alt O">Ctrl+Alt+O</kbd><p>Or search "Orbit" in Start.</p></div></li>
         </ol>
       </div>
     </div>
-    <div class="look">
+    <div class="look" id="demo">
       <h3>Just look around</h3>
       <p>Made-up projects, chats and tasks. Reads nothing from your disk and never calls an AI.</p>
       <div class="cmd"><code data-cmd="python3 server.py --demo"><span class="p">$ </span><span class="t"></span></code><button class="cp" type="button" aria-label="Copy demo command">copy</button></div>
@@ -425,7 +436,7 @@ curl -X POST http://127.0.0.1:4321/api/task \
     <div class="faq">
       <details><summary>Is Orbit only for Claude Code?</summary><p>Today Orbit reads Claude Code sessions. Codex CLI and opencode are next. The task list, focus mode and routines work on their own, whatever agent you use.</p></details>
       <details><summary>Does my code or chat data leave my machine?</summary><p>No. Orbit runs on localhost and reads session files read-only. The optional AI buttons call your own <code>claude</code> CLI, the same as running it yourself.</p></details>
-      <details><summary>How do WhatsApp or Telegram messages become tasks?</summary><p>You set up a routine (in Claude, or any script) that reads those apps and posts tasks to Orbit's local address, as in the example above. Orbit only receives; it never logs into your accounts.</p></details>
+      <details><summary>How do Teams, Telegram or WhatsApp messages become tasks?</summary><p>You set up a routine (in Claude, or any script) that reads those apps and posts tasks to Orbit's local address, as in the example above. Orbit only receives; it never logs into your accounts.</p></details>
       <details><summary>Windows or Linux?</summary><p>macOS and Windows. On Windows, Orbit runs in its own window from the Start menu (Ctrl+Alt+O) instead of the menu bar. Linux is next: the core is a local web app, so most of it already works.</p></details>
       <details><summary>Why install through my agent?</summary><p>Your agent already knows your machine. It reads <a data-repo="/blob/main/INSTALL.md" href="#">INSTALL.md</a>, checks for Python and build tools, asks before installing anything, and only touches the folders listed there. If you'd rather see every command, the steps by hand are right above.</p></details>
       <details><summary>What does it cost?</summary><p>Nothing. Orbit is free and MIT-licensed. If it saves you time, a star on GitHub helps a lot.</p></details>

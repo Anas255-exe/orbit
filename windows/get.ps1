@@ -40,11 +40,12 @@ if (-not $py) {
 }
 Write-Host "Python: $py"
 
-# 2. Download Orbit (zip of main, no Git needed)
+# 2. Download Orbit (the latest release's orbit.zip, or a zip of main if there's no release yet; no Git needed)
 $zip = Join-Path $env:TEMP "orbit-main.zip"
 $tmp = Join-Path $env:TEMP "orbit-main"
 Write-Host "Downloading Orbit..."
-Invoke-WebRequest "$Repo/archive/refs/heads/main.zip" -OutFile $zip -UseBasicParsing
+try { Invoke-WebRequest "$Repo/releases/latest/download/orbit.zip" -OutFile $zip -UseBasicParsing }
+catch { Invoke-WebRequest "$Repo/archive/refs/heads/main.zip" -OutFile $zip -UseBasicParsing }
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Expand-Archive $zip $tmp -Force
 New-Item -ItemType Directory -Force $Base | Out-Null
