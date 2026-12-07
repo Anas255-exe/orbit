@@ -609,6 +609,8 @@ document.addEventListener("click", e => { if (e.detail) via = "click"; const b =
   const key = (Object.keys(b.dataset).find(k => k !== "log") || b.id || b.tagName).replace(/[^A-Za-z0-9]/g, "").slice(0, 12), target = b.dataset.log || "ds." + key.toLowerCase();
   if (hov?.t === target) hov.clicked = true;
   log("click:" + key, undefined, {target, region: regionOf(b), kind: kindOf(b), ...(e.detail ? {gx: cell(e.clientX, innerWidth), gy: cell(e.clientY, innerHeight)} : {})}); }, true);
+// a fresh Claude Code chat in the project's folder; for a task, the task is its first message and the chat is linked to it
+const newChat = body => act("/api/new-chat", body, r => S.demo ? "Demo: a new Claude chat would open here" : `New chat opening in ${r.folder.split(/[\\/]/).pop() || r.folder}`);
 async function act(path, body, ok, undo) {
   if (!undoing) log(actName(path, body), body && (body.id || body.path ? String(body.id || body.path) : undefined));
   try { const r = await api(path, body); if (ok) toast(typeof ok === "function" ? ok(r) : ok, false, undo); await refresh(); return r; }
@@ -645,7 +647,7 @@ function taskRow(t, o = {}) {
     ${ex ? `<div class="tx"><input data-tedit="${t.id}" value="${esc(t.title)}" aria-label="Title">
       <textarea data-tnotes="${t.id}" rows="2" placeholder="Next step / notes">${esc(t.step || "")}</textarea>
       ${t.source === "slack" ? `<span class="src">${t.kind === "promise" ? "You promised" : "Asked by " + esc(t.who)}${t.channel ? " in #" + esc(t.channel) : ""}</span>` : ""}
-      ${o.board ? "" : `<div class="btns"><button class="btn secondary" data-focus="${t.id}" data-log="task.focus">Focus</button></div>`}</div>` : ""}</div>`;
+      ${o.board ? "" : `<div class="btns"><button class="btn secondary" data-focus="${t.id}" data-log="task.focus">Focus</button><button class="btn secondary" data-newchat="${t.id}" data-log="task.newchat" title="Open Claude Code in this task's project, with the task as its first message">Start a chat ↗</button></div>`}</div>` : ""}</div>`;
 }
 // ⋯ menu: Focus · Open chat · Move to Later · Snooze · Repeat · Delete
 function taskMenu(id, anchor) {
@@ -654,6 +656,7 @@ function taskMenu(id, anchor) {
   const r = anchor.getBoundingClientRect(), rep = t.repeat || "off";
   $("#menu-root").innerHTML = `<div class="menu" role="menu" style="top:${Math.max(8, Math.min(r.bottom + 4, innerHeight - 250))}px;left:${Math.max(8, Math.min(r.right - 200, innerWidth - 212))}px">
     <button data-focus="${t.id}" data-log="menu.focus">Focus</button>
+    <button data-newchat="${t.id}" data-log="menu.newchat">Start a chat on this ↗</button>
     ${t.sessionId ? `<button data-open="${esc(t.sessionId)}" data-log="menu.chat">Open chat ↗</button>` : ""}
     ${t.lane !== "later" ? `<button data-move="later" data-id="${t.id}" data-log="menu.later">Move to Later</button>` : ""}
     <button data-snooze="${t.id}" data-log="menu.snooze">Snooze till tomorrow</button>
@@ -1359,6 +1362,8 @@ document.addEventListener("click", async e => {
   if (d.repeat) { const t = S.tasks.find(x => x.id === d.repeat), r = d.r === "off" ? null : d.r; closeMenu();
     return act("/api/task", {id: t.id, repeat: r, homeLane: t.lane}, r ? `Repeats ${r}` : "Repeat off"); }
   if (d.focus) { closeMenu(); return focusMode([d.focus]); }
+  if (d.newchat) { closeMenu(); return newChat({task: d.newchat}); }
+  if ("newchatp" in d) return newChat({project: d.newchatp});
   if ("fpick" in d) return focusPicker();
   if (d.doctasks) { e.stopPropagation(); toast("Claude is reading the doc…");
     return act("/api/doc-tasks", {path: d.doctasks}, r => `Added ${r.added} task${r.added === 1 ? "" : "s"} from the doc`); }

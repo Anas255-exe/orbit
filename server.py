@@ -1328,6 +1328,57 @@ def task_link(b):
     return {"ok": True, "links": xs}
 
 
+def new_chat(b):
+    """POST /api/new-chat {task?, project?}: a fresh Claude Code chat in the project's folder, the task as its first message.
+    The chat gets a known id (--session-id), so the task's ↗ opens it and focus mode lists it."""
+    st = state()
+    t = next((x for x in st["tasks"] if x["id"] == b.get("task")), None) if b.get("task") else None
+    key = (t or {}).get("project") or b.get("project")
+    p = next((p for p in st["projects"] if p["path"] == key), None)
+    folder = p["folder"] if p and p.get("folder") and os.path.isdir(p["folder"]) else HOME
+    prompt = ""
+    if t:
+        prompt = t["title"] + (" — notes: " + t["step"] if t.get("step") else "")
+    elif b.get("text"):
+        prompt = str(b["text"])
+    prompt = re.sub(r"\s+", " ", prompt).strip()[:2000]
+    sid = str(uuid.uuid4())
+    if not DEMO:
+        launch_claude(folder, ["--session-id", sid] + ([prompt] if prompt else []))
+    if t:
+        with lock:
+            data = load()
+            x = next((x for x in data["tasks"] if x["id"] == t["id"]), None)
+            if x and not x.get("sessionId"): x["sessionId"] = sid
+            links = data.setdefault("taskLinks", {})
+            links[t["id"]] = (links.get(t["id"], []) + [sid])[-5:]
+            save(data)
+    ulog("newchat", "home", "click", task=bool(t))
+    return {"ok": True, "id": sid, "folder": folder}
+
+
+def launch_claude(cwd, args):
+    """`claude <args>` in a new terminal window in cwd. Args never pass through a shell unquoted."""
+    if WIN:
+        exe = shutil.which("claude")
+        if not exe: raise ValueError("Claude Code isn't installed: install it, then try again")
+        if exe.lower().endswith(".exe"):  # native install: no cmd.exe parsing at all
+            subprocess.Popen([exe] + args, cwd=cwd, creationflags=0x00000010)  # CREATE_NEW_CONSOLE
+            return
+        # npm's claude.cmd: hand the args over in env vars expanded after cmd has parsed the line (delayed expansion),
+        # so & | < > in a task title stay text. Quotes and ! would still end the quoting, so they're swapped out.
+        env, refs = dict(os.environ), []
+        for i, a in enumerate(args):
+            env[f"ORBIT_ARG{i}"] = a.replace('"', "'").replace("!", ".").replace("%", " percent")
+            refs.append(f'"!ORBIT_ARG{i}!"')
+        subprocess.Popen(f'cmd /v:on /k claude {" ".join(refs)}', cwd=cwd, env=env, creationflags=0x00000010)
+        return
+    cmd = f"cd {shlex.quote(cwd)} && claude {' '.join(shlex.quote(a) for a in args)}"
+    esc = cmd.replace("\\", "\\\\").replace('"', '\\"')
+    subprocess.run(["osascript", "-e", f'tell application "Terminal" to do script "{esc}"',
+                    "-e", 'tell application "Terminal" to activate'], check=True)
+
+
 def open_session(s):
     if s["kind"] == "app":
         if not re.fullmatch(r"local_[A-Za-z0-9-]{1,64}", s["id"]): raise ValueError("bad id")
@@ -1562,6 +1613,8 @@ class App(BaseHTTPRequestHandler):
             return {"ok": True}
         if path == "/api/tasklink":
             return task_link(b)
+        if path == "/api/new-chat":
+            return new_chat(b)
         if path == "/api/session-send":
             return session_send(b.get("id"), b.get("text"))
         if path == "/api/open-doc":

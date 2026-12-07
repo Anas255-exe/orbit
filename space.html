@@ -43,7 +43,7 @@ body.saver .tag,body.desk .tag{pointer-events:none}
 #panel button.row:hover,#panel button.row:focus-visible{background:#151715}
 #panel .d{font-style:normal;color:var(--dim)} #panel .d.w{color:var(--amber)} #panel .d.g{color:var(--green)}
 #panel .x{all:unset;position:absolute;top:28px;right:24px;cursor:pointer;color:var(--dim)} #panel .x:hover,#panel .x:focus-visible{color:var(--fg)}
-#panel .go{display:inline-block;margin-top:28px;color:var(--green);text-decoration:none} #panel .go:hover,#panel .go:focus-visible{text-decoration:underline}
+#panel button.go{all:unset;cursor:pointer;margin-left:22px;color:var(--green)} #panel .go{display:inline-block;margin-top:28px;color:var(--green);text-decoration:none} #panel .go:hover,#panel .go:focus-visible{text-decoration:underline}
 /* screensaver: today's tokens in big odometer type */
 body.saver{cursor:none}
 #odo{position:fixed;left:0;right:0;bottom:12vh;text-align:center;pointer-events:none;display:none}
@@ -263,13 +263,17 @@ function renderPanel() {
       <h3>moons · chats</h3><ul>${chatRows(pl.moons)}</ul>
       <h3>now / next</h3><ul>${taskRows(open.slice(0, 8))}</ul>
       <h3>done today</h3><ul>${taskRows(done)}</ul>
-      <a class="go" href="/?focus${topTask ? "=" + encodeURIComponent(topTask.id) : ""}" data-go>Focus on this →</a>`;
+      <a class="go" href="/?focus${topTask ? "=" + encodeURIComponent(topTask.id) : ""}" data-go>Focus on this →</a>
+      <button class="go" data-newchat title="${topTask ? "Open Claude Code here with “" + esc(topTask.title) + "” as its first message" : "Open Claude Code in this project"}">New chat ↗</button>`;
   }
   panel.innerHTML = `<button class="x" data-x aria-label="Close">esc</button>${html}`;
 }
 panel.addEventListener("click", e => {
-  const b = e.target.closest("[data-moon], [data-x], [data-go]"); if (!b) return;
+  const b = e.target.closest("[data-moon], [data-x], [data-go], [data-newchat]"); if (!b) return;
   if ("x" in b.dataset) return unfocus();
+  if ("newchat" in b.dataset) { log("space_new_chat", "click");
+    return post("/api/new-chat", topTask ? {task: topTask.id} : {project: focus.key}).then(r => r.json()).then(r => {
+      b.textContent = r.error ? r.error : S.demo ? "demo: a chat would open" : "opening…"; setTimeout(() => b.textContent = "New chat ↗", 2600); }).catch(() => {}); }
   if ("go" in b.dataset) return log("space_focus_start", "click");  // the link navigates
   const s = S.sessions.find(x => x.id === b.dataset.moon); if (s) openMoon(s);
 });
@@ -612,7 +616,7 @@ if ((Q.has("intro") || Q.has("tour")) && !DESK && !SAVER) {
       {at: () => [W / 2, H / 2, 22], t: "This is your day.", b: "The pulsar beats faster when your agents are busy, and its beams light up the projects they sweep past."},
       pl && {at: () => [pl.x, pl.y, pl.R + 12], t: "Every project is a planet.", b: "Bigger means more tokens this week, closer in means more recent. Click it to look inside.", until: () => focus?.kind === "planet" && fdir},
       pl && {at: "panel", skip: () => !(focus?.kind === "planet" && fdir), until: () => !(focus?.kind === "planet" && fdir), t: "Inside a project.",
-        b: "On the right: its goal, tokens this week, its chats, what's next and what you finished today. <b>Focus on this</b> starts a focus session on its top task. <kbd>esc</kbd> zooms back out."},
+        b: "On the right: its goal, tokens this week, its chats, what's next and what you finished today. <b>Focus on this</b> starts a focus session on its top task; <b>New chat</b> opens Claude Code in the project with that task as its first message. <kbd>esc</kbd> zooms back out."},
       pl && pl.moons.length && {at: () => { const h = hits.find(h => h[0] === "moon" && pl.moons.includes(h[1])) || hits.find(h => h[0] === "moon"); return h && [h[2], h[3], h[4] + 8]; },
         t: "Moons are your agent chats.", b: "Amber means a chat is waiting on you, green means it's working. Click a moon to jump straight into that chat."},
       {at: null, t: "Comets are finished tasks.", b: "Finish something and it flies across the sky. A good day leaves plenty of them."},
